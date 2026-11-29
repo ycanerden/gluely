@@ -1,0 +1,12 @@
+# One way the work gets done. Manual ways count: most things that work started as a
+# person doing it ten times. Create one with `gluely automations new <id>`.
+id: automation-id
+status: draft            # draft, live, paused or retired
+kind: manual             # manual (a runbook), script (a file here), workflow (a play), external (another tool)
+what: <one sentence: what it does and for whom>
+trigger: <when it runs: a schedule, an event, or "when someone remembers">
+owner:
+where:                   # script: its path here. workflow: plays/<id>.yaml. external: the tool and its name there
+serves: { bet: , play: , channel: }
+steps: []
+last_checked:

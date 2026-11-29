@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { loadExcuses, loadVoice } from './context.js';
+import { appendRow } from './once.js';
 import { fail } from './output.js';
 import { TEST_KINDS } from './vocab.js';
 import { contextVersion, loadExclusions, normalizeDomain } from './workspace.js';
@@ -169,9 +170,7 @@ export function submitAnswer(ws, { id, answer, by }) {
   if (!kind.expect.includes(answer)) fail('bad_answer', `"${answer}" is not allowed here. Use one of: ${kind.expect.join(', ')}.`);
   const { version } = contextVersion(ws);
   const row = { case_id: id, answer, by, context_version: version, at: new Date().toISOString() };
-  fs.mkdirSync(testsDir(ws), { recursive: true });
-  fs.appendFileSync(resultsFile(ws), `${JSON.stringify(row)}\n`);
-  return row;
+  return appendRow(resultsFile(ws), row);
 }
 
 // Every correction becomes a test. This is how the loop learns before rates mean anything.

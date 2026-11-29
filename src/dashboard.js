@@ -9,6 +9,7 @@ import { diagnose } from './doctor.js';
 import { loadEntries } from './log.js';
 import { fail, GluelyError } from './output.js';
 import { readPlay } from './playbooks.js';
+import { outFile } from './workspace.js';
 import { dayOf, DECIDE_AT, interval, judgePlay, KILL_FROM, readResults } from './results.js';
 
 export const DEFAULT_OUT = 'exports/dashboard.html';
@@ -106,11 +107,8 @@ export function buildDashboard(ws, { weeks = 26, now = Date.now() } = {}) {
 }
 
 export function writeDashboard(ws, data, out = DEFAULT_OUT, draw) {
-  const file = path.resolve(ws, out);
-  const inside = path.relative(ws, file);
   // The page holds company numbers, so it stays in the private workspace.
-  if (!inside || inside.startsWith('..') || path.isAbsolute(inside)) fail('bad_path', '--out must be a file inside the workspace, for example exports/dashboard.html.');
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const { file, inside } = outFile(ws, out, 'exports/dashboard.html');
   fs.writeFileSync(file, draw(data));
   return inside;
 }

@@ -63,7 +63,7 @@ Then learn how they write. Ask for three messages they sent and were happy with,
 Write one claim per file, in the founder's words:
 - `context/company.md`, `context/positioning.md`
 - `context/icp.md`: a rubric that can be checked from a title and a company record
-- `context/personas/<id>.md`: copy `_template.md`
+- `context/personas/<id>.md`: `gluely personas add <id> --name "<name>" --role <role> --title "<titles, separated by |>" --json` writes the draft, or copy `_template.md`
 - `context/objections/<id>.md`: one per real objection
 - `context/proof/<id>.md`: only true, checkable results
 - `context/messaging/voice.md`, `context/messaging/excuses.md`
@@ -78,14 +78,24 @@ Most claims on day one are hunches. Say so, and don't round up. Write real dates
 
 Use `status: draft`. Change a file to `confirmed` only after the founder approves it. Never invent customers, numbers or quotes: leave a gap and name it. Never put a prospect's name or a long quote in `context/`.
 
-## 7. Lock in the decisions
+## 7. Draw the map
+
+Bets are placed on a map, so draw it from what you just learned. Drafts are fine, and every one starts as a hunch.
+
+- **Segments**, one per kind of customer they could bet on: `gluely segments add <id> --name "<name>" --who "<one sentence>" --why "<the pain>" --buyer <persona> --user <persona> --influencer <persona> --json`. Two or three is enough.
+- **Who is who**: give every persona a role with `gluely personas role <id> <buyer|user|champion|influencer|blocker> --json`. The buyer signs, the user lives with it, and the rest move the decision.
+- **Channels**, every way they reach people today or could, including the ones done by hand: `gluely channels add <id> --kind <kind> --stage <stage> --how "<what a person does>" --json`.
+- **Competitors**, including doing nothing: `gluely competitors add <id> --name "<name>" --type <type> --json`. Then run `/competitor-watch` for the one they lose to most.
+- **History**: every past deal, call and campaign the founder told you about goes in a ledger with the day it happened (`/log-it`). Past campaigns with numbers become closed bets or measured baselines.
+
+## 8. Lock in the decisions
 
 Every judgment call from the challenge becomes a test, with `gluely test add`. Add the excluded companies as `exclusion` tests, and one `voice` test that breaks their voice. Then run `gluely context check --json` and fix every error.
 
-## 8. Finish
+## 9. Finish
 
 Write `reports/onboarding-<date>.md` with: what the evidence showed, what the founder changed their mind about, what's still unproven, and which single play to try first, with the volume arithmetic.
 
 Run `gluely learn --json` and show what the brain kept from this session. Show the report, then ask before committing. Run `gluely flow` and show it.
 
-Suggest one first play from `gluely playbooks --json`, and hand over to `/gtm-mode` to set it up step by step. Nothing spends credits until `/check-cost` has been approved.
+Propose one first bet with `/bet`: the segment and channel the evidence points at, one number, and the arithmetic from `gluely bets plan`. If it needs a list and a sender, suggest a play from `gluely playbooks --json` to execute it, and hand over to `/gtm-mode`. Run `gluely playbook build --json` so the first playbook exists. Nothing spends credits until `/check-cost` has been approved.

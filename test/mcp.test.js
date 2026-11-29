@@ -83,3 +83,29 @@ test('a new workspace is wired for Claude Code and Cursor', () => {
   assert.ok(fs.existsSync(path.join(ws, '.cursor', 'mcp.json')));
   assert.ok(!fs.existsSync(path.join(ws, 'mcp.json')) && !fs.existsSync(path.join(ws, 'cursor')));
 });
+
+test('a tool write can be rehearsed and retried, exactly as on the command line', () => {
+  const ws = makeWorkspace();
+  const decision = { kind: 'decision', area: 'pricing', text: 'Keep the yearly plan' };
+  const dry = call('gluely_log_add', { ...decision, dry_run: true });
+  const first = call('gluely_log_add', { ...decision, key: 'd-1' });
+  const again = call('gluely_log_add', { ...decision, key: 'd-1' });
+  const typo = call('gluely_log_add', { ...decision, colour: 'red' });
+  const next = call('gluely_next');
+  const brief = call('gluely_brief');
+  const list = { jsonrpc: '2.0', id: 'list', method: 'tools/list' };
+  const { byId } = mcp([dry, first, again, typo, next, brief, list], { cwd: ws });
+  const rehearsal = byId[dry.id].result.structuredContent;
+  assert.deepEqual([rehearsal.dry_run, rehearsal.written, rehearsal.would_change[0].file], [true, false, 'learning/log.jsonl']);
+  assert.equal(byId[again.id].result.structuredContent.duplicate, true);
+  assert.equal(byId[again.id].result.structuredContent.id, byId[first.id].result.structuredContent.id);
+  assert.equal(fs.readFileSync(path.join(ws, 'learning/log.jsonl'), 'utf8').split('\n').filter(Boolean).length, 1, 'the rehearsal wrote nothing and the retry wrote nothing');
+  assert.equal(byId[typo.id].result.isError, true);
+  assert.ok(byId[next.id].result.structuredContent.items.every((i) => i.who));
+  assert.ok(byId[brief.id].result.structuredContent.rules.length);
+  // Choices come through as choices, and a read has nothing to rehearse.
+  const tools = Object.fromEntries(byId.list.result.tools.map((t) => [t.name, t.inputSchema.properties]));
+  assert.deepEqual(tools.gluely_bet_close.verdict.enum, ['won', 'lost', 'inconclusive']);
+  assert.ok(tools.gluely_talk_add.dry_run && tools.gluely_talk_add.key);
+  assert.ok(!tools.gluely_scoreboard.dry_run && !tools.gluely_run_start.dry_run);
+});

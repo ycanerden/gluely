@@ -8,7 +8,43 @@ Gluely isn't an outbound tool, and it doesn't pick your vendors. Bring any scrap
 
 ![Gluely architecture: your agent thinks, Gluely remembers and checks, your brain stays in your own private repo, and your tools do the work](docs/architecture.svg)
 
-> **Early preview.** Gluely is at version 0.0.1, phase 0 of 5. The brain works: context, plays, cost checks, draft checks, the customer-data guard, play results, the decision log and brain tests. Signals, the Person 360 database, replies and CRM sync don't exist yet. See [Status](#status).
+> **Early preview.** Gluely is at version 0.2. The brain works: context, plays, cost checks, draft checks, the customer-data guard, play results, the decision log and brain tests. New in 0.2 is [the lab](docs/lab.md): bets with their own arithmetic, ledgers for every talk, deal and competitor move, a creative roulette, and a playbook generated from the logs. Signals, the Person 360 database, replies and CRM sync don't exist yet. See [Status](#status).
+
+## GTM as a lab
+
+GTM is trial and error, so Gluely runs it that way. A belief becomes a bet: one segment, one channel, one number, your own baseline, a target and a deadline. Everything that happens is logged the day it happens. The playbook is whatever the logs can support.
+
+```bash
+gluely bets plan --baseline 3% --target 10% --pace 30    # can this be answered at all? "About 59 tries. At 30 a week, that is 2 weeks."
+gluely bets new cfo-dm --segment scaleups --channel linkedin-dm --metric positive_reply_rate --baseline 3% --target 10% --deadline 2026-12-31
+gluely bets start cfo-dm                                 # the design is now fixed, so the data can't move the goalposts
+gluely bets measure cfo-dm --n 25 --hits 3
+gluely bets judge cfo-dm                                 # the rate, the range it could really be, the chance it beats your baseline
+
+gluely talk add --with prospect --account "Northfield" --summary "..." --objection "too expensive" --competitor "the binder"
+gluely revenue add --type won --account "Northfield" --amount 90 --period monthly --channel linkedin-dm --bet cfo-dm
+gluely competitors saw rival --what pricing --text "Free tier added" --source https://rival.example/pricing
+gluely roulette spin                                     # ten constraints for stupid ideas. One must become a bet
+
+gluely scoreboard                                        # every bet, and the channel by segment grid with its untested cells
+gluely next                                              # what needs doing this week
+gluely playbook build                                    # playbook/PLAYBOOK.md: what works, what died and why, with sources
+gluely search "why do we lose deals"                     # context, bets and every ledger, with file and line
+```
+
+| You want to know | Gluely answers from |
+|---|---|
+| Who is the customer, the user, the influencer? | `context/segments/`, and personas with a role |
+| Which channels do we have, and what did we bet on each? | `context/channels/`, `bets/`, `gluely scoreboard` |
+| What works today, and how do I run it? | `playbook/PLAYBOOK.md`, rebuilt from the ledgers |
+| What did we try that failed, and why? | closed bets, with the verdict in a person's words |
+| What do buyers keep saying? | `gluely talk themes`: counted by independent accounts |
+| Who do we lose to? | `context/competitors/`, sightings, and lost deals |
+| Which channel pays? | `gluely revenue`: money by channel, segment and bet |
+
+The arithmetic is deliberately hard to fool: no verdict from fewer than ten tries, a guessed baseline is called a guess, a baseline of zero doesn't count as beaten, and looking at the data every day raises the bar instead of producing a winner.
+
+No model is called and nothing is sent. Your agent designs the bet and writes the ideas. Gluely holds the design still, does the arithmetic and remembers. Want to look around first? `gluely demo ../kettlewick-demo` builds a made-up company with months of history. Read [docs/lab.md](docs/lab.md) for the folders, the maths and what it doesn't do yet.
 
 ## Try it
 
@@ -50,7 +86,7 @@ Green works today, yellow has started, blue is next, grey is a later phase, and 
 |---|---|---|
 | Skills | `/setup-gluely`, `/gtm-mode`, `/check-cost`, playbooks, principles | Open source |
 | CLI | Rules, checks and tests. Every command supports `--json` | Open source |
-| Brain | `context/`, `plays/`, `tests/`, `learning/`, `prices.yaml` | You, in a private repo |
+| Brain | `context/`, `bets/`, `plays/`, `automations/`, `learning/`, `playbook/`, `tests/` | You, in a private repo |
 
 **Every correction becomes a test.** At startup volume, rates are mostly noise, but corrections aren't. Tell the brain it got something wrong and it keeps the lesson:
 
@@ -105,6 +141,7 @@ gluely learn
 
 ## Your data
 
+- **This repo holds invented data only.** Every example company is made up, on a `.example` domain. `npm run check:data` runs in the tests, in CI and before every commit, and refuses real-looking email addresses, profile links, ledgers, lists with rows and API keys.
 - **Your brain stays yours.** It's a private git repo on your machine. `gluely init` refuses to create one inside this public repo, and `exports/` and `transcripts/` are ignored by git. Keep the brain's remote private.
 - **The CLI calls only what you approve.** It never calls a model. Outside of `gluely run`, it calls no other service, and its only outside command is `git`, run on your own files. A run calls the tools its workflow names, with your keys, inside the ceiling a person approved, and sends nothing a person hasn't approved.
 - **Your agent sees what you connect.** When `/setup-gluely` reads your CRM or deals, it reads them through your agent and its model provider. Gluely can't see or limit that, so connect only what you'd show that provider, and keep connections read-only.
@@ -116,19 +153,41 @@ Open `site/index.html`. It uses no outside scripts. The bricks swap their own to
 
 ## Status
 
-Phase 0 of 5: the brain pack.
+Phase 0 of 5, the brain pack, plus the lab.
 
 | Phase | Adds | Status |
 |---|---|---|
 | 0 | Stack map, onboarding, context, guided plays, tool library, cost checks, decision log, skills, brain tests, customer-data guard, play results, MCP server | Working |
+| 0.2 | The lab: segments, channels, competitors, bets and their arithmetic, talks, revenue, sightings, roulette, automations inventory, scoreboard, generated playbook, search, import and export. An agent-first CLI: a command catalog, strict inputs, JSON in, dry runs, retry keys and batches | Working |
 | 1 | The ledger on any store: Person 360 and Account 360 with buying committees, freshness on every enrichment, content, imports | Next |
 | 2 | Work queue, excuses linked to signals, opt-outs | Planned |
 | 3 | Conversations, BDR drafts, reply-to-demo rate | Planned |
 | 4 | CRM, transcripts, won and lost, the full loop | Planned |
 
+## Built for agents, CLI first
+
+An agent needs nothing but a shell. The CLI describes itself, so there is no manual to load first:
+
+```bash
+gluely brief               # the rules, how to call Gluely, where things stand, what is waiting
+gluely commands --json     # every command with its inputs, as data
+gluely next --json         # what needs doing now, and who each item waits on: the agent or a person
+```
+
+- **One shape out.** `--json` (or `GLUELY_JSON=1`) prints one JSON value. A failure is `{"ok": false, "error": {...}}` with a stable code, the nearest real flag, and how to call the command.
+- **Exit codes that mean something.** 0 done, 1 the answer is no, 2 fix the call, 3 only a person may do this.
+- **Strict in.** Unknown flags and subcommands are refused, never dropped, and every missing input is named at once.
+- **JSON in.** `--args '{...}'`, `--args @file.json` or `--args -` for stdin, so long text never fights the shell.
+- **Try before you write.** `--dry-run` on a write runs it on a copy of the workspace and says which files would change.
+- **Safe to retry.** `--key <name>` makes a write land once, however often it is sent.
+- **A day at once.** `gluely batch` runs many commands from stdin, all of them or none.
+- **Approvals stay with people.** `gluely cost approve` and `gluely runs approve` ask a person at a terminal, and are refused under `--json`, in a batch, in a dry run and over MCP. This stops an agent that follows the rules, and git shows the rest: see the limits in the doc below.
+
+[docs/agents.md](docs/agents.md) has the whole contract.
+
 ## Use it from any agent (MCP)
 
-`gluely mcp` serves every command as an MCP tool over stdio, with the same checks as the CLI. There is no tool for approving spend: only a person can run `gluely cost approve`.
+`gluely mcp` serves the same commands as MCP tools over stdio, with the same checks as the CLI, for hosts that prefer tools to a shell. The tools are generated from the CLI's own catalog, so they can't do anything the CLI can't. There is no tool for approving spend: only a person can run `gluely cost approve`.
 
 A new workspace already has `.mcp.json` (Claude Code) and `.cursor/mcp.json` (Cursor), so opening your agent in the workspace is enough. Anywhere else, point it at your brain:
 

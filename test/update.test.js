@@ -23,7 +23,8 @@ test('gluely update pulls the latest, lists what changed, and refuses to mix wit
   sh(upstream, 'init', '-q', '-b', 'main');
   sh(upstream, 'add', '-A');
   sh(upstream, 'commit', '-qm', 'Gluely as it is');
-  sh(base, 'clone', '-q', upstream, mine);
+  // No hardlinks: a local clone that links loose objects fails in sandboxed temp folders.
+  sh(base, 'clone', '-q', '--no-hardlinks', upstream, mine);
   for (const dir of [upstream, mine]) fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
 
   const same = run(mine, ['update']);

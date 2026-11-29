@@ -56,7 +56,7 @@ test('a new workspace is committed, has skills for both hosts, and points to set
 
 test('errors are structured under --json and exit non-zero', () => {
   const result = gluely(['doctor', '--json'], tempDir());
-  assert.equal(result.code, 1);
+  assert.equal(result.code, 2);
   assert.deepEqual([result.json.ok, result.json.error.code], [false, 'no_workspace']);
 });
 
@@ -254,7 +254,7 @@ test('the library lists every tool by job, ranks nobody, and puts your own first
   assert.deepEqual(before, [...before].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })));
   gluely(['tools', 'add', 'Our Warehouse', '--job', 'person-data', '--access', 'own-data'], ws);
   assert.equal(gluely(['tools', 'person-data', '--json'], ws).json.jobs[0].tools[0].name, 'Our Warehouse');
-  assert.equal(gluely(['tools', 'add', 'x', '--job', 'nope'], ws).code, 1);
+  assert.equal(gluely(['tools', 'add', 'x', '--job', 'nope'], ws).code, 2);
 });
 
 test('every playbook is complete: steps have questions, tools have jobs, costs point at real steps', () => {
@@ -279,11 +279,11 @@ test('a play walks one step at a time, accepts any tool, and comes out valid', (
   fillContext(ws);
   const first = gluely(['plays', 'start', 'job-switch', '--json'], ws).json;
   assert.equal(first.step.id, 'watchlist');
-  assert.equal(gluely(['plays', 'answer', 'job-switch', 'list-size', 'lots', '--json'], ws).code, 1);
+  assert.equal(gluely(['plays', 'answer', 'job-switch', 'list-size', 'lots', '--json'], ws).code, 2);
   const size = gluely(['plays', 'answer', 'job-switch', 'list-size', '412', '--json'], ws).json;
   assert.equal(size.estimate.low, 3.4);
   assert.match(size.estimate.warning, /Too few/);
-  assert.equal(gluely(['plays', 'answer', 'job-switch', 'persona', 'nobody', '--json'], ws).code, 1);
+  assert.equal(gluely(['plays', 'answer', 'job-switch', 'persona', 'nobody', '--json'], ws).code, 2);
   walk(ws);
   assert.equal(gluely(['stack', '--json'], ws).json.layers.find((l) => l.id === 'outreach').tool, 'Unlisted Mailer');
   const validated = gluely(['plays', 'validate', '--json'], ws);
@@ -325,7 +325,7 @@ test('the cost check does the arithmetic and only a person can approve', () => {
   assert.ok(Math.abs(estimate.lines[0].cost[0] - 4.12) < 1e-9);
   assert.ok(Math.abs(estimate.credits[0].monthly[1] - (412 * 0.2 / 12) * 0.3 * 3) < 1e-9);
   const denied = gluely(['cost', 'approve', 'job-switch'], ws);
-  assert.equal(denied.code, 1);
+  assert.equal(denied.code, 3);
   assert.match(denied.err, /Only a person/);
 });
 
@@ -365,7 +365,7 @@ test('the log keeps human input, carries the context version and refuses persona
     const refused = gluely(['log', 'add', '--kind', 'input', '--area', 'voice', '--text', text, '--json'], ws);
     assert.equal(refused.json.error.code, 'personal_data');
   }
-  assert.equal(gluely(['log', 'add', '--kind', 'input', '--area', 'nope', '--text', 'x', '--json'], ws).code, 1);
+  assert.equal(gluely(['log', 'add', '--kind', 'input', '--area', 'nope', '--text', 'x', '--json'], ws).code, 2);
 });
 
 test('a play answer and a test correction both land in the log on their own', () => {
@@ -392,7 +392,7 @@ test('promoting and dropping are new events, so the log only ever grows', () => 
   const file = path.join(ws, 'learning/log.jsonl');
   const start = fs.readFileSync(file, 'utf8');
 
-  assert.equal(gluely(['log', 'drop', two, '--json'], ws).code, 1);
+  assert.equal(gluely(['log', 'drop', two, '--json'], ws).code, 2);
   gluely(['log', 'drop', two, '--why', 'Only true for one client', '--json'], ws);
   gluely(['log', 'promote', one, '--to', 'context/messaging/voice.md', '--json'], ws);
   assert.equal(gluely(['log', 'promote', one, '--to', 'x', '--json'], ws).json.error.code, 'already_closed');
@@ -419,9 +419,9 @@ test('the next step puts a command on its own line, so nobody types the word run
   fillContext(ws);
   write(ws, 'tests/reply.yaml', '');
   const state = gluely(['--json'], ws).json;
-  assert.equal(state.next.command, 'gluely plays start');
+  assert.match(state.next.command, /^gluely segments add /);
   const { out } = gluely([], ws);
-  assert.match(out, /^ +\$ gluely plays start$/m);
+  assert.match(out, /^ +\$ gluely segments add .+$/m);
   assert.doesNotMatch(out, /Run gluely/);
   assert.match(out, /With your agent/);
 });
@@ -448,7 +448,7 @@ test('a waterfall is saved as a recipe, and each try is priced on what the last 
   gluely(['cost', 'job-switch', '--hit-rate', '80%', '--json'], ws);
   const sharper = gluely(['cost', 'job-switch', '--json'], ws).json.lines.find((l) => l.tool === 'Treg');
   assert.ok(Math.abs(sharper.units[1] - tries[0].units[1] * 0.2) < 1e-9);
-  assert.equal(gluely(['plays', 'answer', 'job-switch', 'contact', 'Clay, Clay', '--json'], ws).code, 1);
+  assert.equal(gluely(['plays', 'answer', 'job-switch', 'contact', 'Clay, Clay', '--json'], ws).code, 2);
 });
 
 test('one tool at a waterfall step stays a normal tool', () => {
@@ -600,7 +600,7 @@ test('a corrupt play gives a clear error, not a stack trace', () => {
 test('human screens refuse to run without a terminal instead of hanging', () => {
   const ws = makeWorkspace();
   const result = gluely(['plays', 'start'], ws);
-  assert.equal(result.code, 1);
+  assert.equal(result.code, 2);
   assert.match(result.err, /Usage/);
 });
 

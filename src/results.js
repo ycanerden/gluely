@@ -4,6 +4,7 @@
 // decided. Zero replies on email is a deliverability question before it is a copy question.
 import fs from 'node:fs';
 import path from 'node:path';
+import { appendRow } from './once.js';
 import { fail } from './output.js';
 import { readPlay } from './playbooks.js';
 import { contextVersion } from './workspace.js';
@@ -27,7 +28,7 @@ function readDay(value, today) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(parsed) || new Date(parsed).toISOString().slice(0, 10) !== day) {
     fail('bad_date', '--on must be a day like 2026-11-02: the day the touches went out.');
   }
-  if (day > today) fail('bad_date', `--on ${day} is in the future. Results are added after they happen.`);
+  if (day > today) fail('bad_date', `--on ${day} is in the future. Results are added after they happen.`, `Today is ${today}. Gluely keeps days in UTC.`);
   return day;
 }
 
@@ -61,9 +62,9 @@ export function addResult(ws, id, flags) {
   const warnings = readResults(ws).some((e) => e.play === id && dayOf(e) === entry.on)
     ? [`${id} already has a batch on ${entry.on}. If this one repeats it, the day now counts twice.`]
     : [];
-  fs.mkdirSync(path.dirname(file(ws)), { recursive: true });
-  fs.appendFileSync(file(ws), `${JSON.stringify(entry)}\n`);
-  return { added: entry, warnings, ...judgePlay(ws, id) };
+  const kept = appendRow(file(ws), entry);
+  // A retry under the same --key wrote nothing, so the day does not count twice.
+  return { added: kept, warnings: kept.at === entry.at ? warnings : [], ...judgePlay(ws, id) };
 }
 
 // A 95% Wilson interval: what a rate could really be, given how few touches stand behind it.

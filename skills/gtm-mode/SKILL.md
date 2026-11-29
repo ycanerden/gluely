@@ -1,6 +1,6 @@
 ---
 name: gtm-mode
-description: The entry point for GTM work with a Gluely brain. Picks the right playbook for new plays, finding excuses, reviewing pilots, triaging replies, drafting BDR answers, mining calls, weekly learning and brain tests. Use for /gtm-mode or any GTM task inside a Gluely workspace.
+description: The entry point for GTM work with a Gluely brain. Routes to placing bets, logging talks and results, the roulette and competitor watch, and picks the right playbook for new plays, finding excuses, reviewing pilots, triaging replies, drafting BDR answers, mining calls, weekly learning and brain tests. Use for /gtm-mode or any GTM task inside a Gluely workspace.
 ---
 
 # GTM mode
@@ -9,11 +9,29 @@ You are the reasoning. The `gluely` CLI is the memory and the rules. The founder
 
 ## Start every task
 
-1. Run `gluely doctor --json`.
+1. Run `gluely brief --json` once per session: the rules, how to call the CLI, and what is waiting. Then `gluely doctor --json`.
 2. If the context is still templates, stop and run `/setup-gluely`.
 3. Restate the goal in one sentence.
 4. Read only the context the task needs.
 5. Pick a playbook and follow it.
+
+## The lab
+
+GTM here is run as experiments. These are skills of their own, next to this one:
+
+| The founder wants to | Skill |
+|---|---|
+| Test a belief, a channel or a campaign idea | `../bet/SKILL.md` (`/bet`) |
+| Keep a call, a decision, a result or a deal | `../log-it/SKILL.md` (`/log-it`) |
+| Find something new to try | `../roulette/SKILL.md` (`/roulette`) |
+| Know what competitors are doing | `../competitor-watch/SKILL.md` (`/competitor-watch`) |
+| See what works today | `gluely scoreboard --json`, then `playbook/PLAYBOOK.md` |
+| Know what to do this week | `gluely next --json` |
+| Find anything the brain knows | `gluely search "<words>" --json`, or `gluely map --json` |
+| Find a command or its inputs | `gluely commands --json`, or `gluely <command> --help --json` |
+| Log a whole day in one go | `gluely batch`, one JSON command per line on stdin |
+
+On every write: pass `--by <agent/model>`, add `--key <name>` so a retry never counts twice, and use `--dry-run` when you are not sure what it will change. Long text goes in as JSON with `--args -`.
 
 ## Playbooks
 
@@ -46,6 +64,8 @@ Read the one that applies, at `../principle-<name>/SKILL.md`:
 - `corrections-become-tests`: every correction is kept
 - `recommend-never-require`: tools are the company's choice
 - `challenge-the-brief`: test claims against evidence
+- `your-own-baseline`: works means better than your own number
+- `log-the-day-it-happens`: what isn't logged never happened
 - `customer-data-stays-home`: customers never go to an outside tool
 
 ## Hard rules
@@ -59,9 +79,11 @@ Read the one that applies, at `../principle-<name>/SKILL.md`:
 - Before spending any credits or money, run `/check-cost`. Spend nothing unless `gluely cost <play> --json` says `can_spend` is `true`. Only a person can approve.
 - Before writing anything a prospect reads, run `gluely recall` for that area. See `playbooks/learn.md`.
 - When a human changes your output or tells you how they want something, log it the same turn with `gluely log add`.
+- Never say something works, or doesn't, from your own reading of the numbers. `gluely bets judge <id> --json` and `gluely results <play> --json` do the arithmetic, and a person decides.
+- Log every talk, measurement, deal and decision the same turn it comes up. See `../log-it/SKILL.md`.
 - Add `--json` to every `gluely` command.
 - Use the tools in `gluely stack --json`. Suggest others only when asked, or when a layer is empty.
 
 ## Finish every task
 
-Say what changed, what still needs a human, and what you learned. If the founder corrected you, log it, and record it as a test.
+Say what changed, what still needs a human, and what you learned. If anything was logged, run `gluely playbook build --json`. If the founder corrected you, log it, and record it as a test.

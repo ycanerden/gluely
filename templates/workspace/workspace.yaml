@@ -15,7 +15,10 @@ refresh_days:
   default: 90
   employment: 30
   context: 180
+  competitor: 30
 
 # The base is meant to be built on. Add your own signal types here.
 extensions:
   signals: []
+  # Your own twists for the creative roulette, added to the built-in ones.
+  twists: []

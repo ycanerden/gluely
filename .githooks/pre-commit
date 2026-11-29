@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks a commit that adds real-looking data. See scripts/check-no-real-data.mjs.
+exec node "$(git rev-parse --show-toplevel)/scripts/check-no-real-data.mjs" --staged

@@ -33,7 +33,9 @@ export function loadStack(ws) {
   return { layers, named: layers.filter((l) => l.tool).length, note: 'Options are examples. Any tool works.' };
 }
 
-export function setStack(ws, layer, tool) {
+export function setStack(ws, given, tool) {
+  // "CRM" and "Product data" are what the screen shows, so they work as well as the ids.
+  const layer = LAYERS[given] ? given : Object.keys(LAYERS).find((id) => LAYERS[id].label.toLowerCase() === String(given || '').toLowerCase()) || given;
   if (!LAYERS[layer]) fail('bad_layer', `Unknown layer "${layer}". Use ${Object.keys(LAYERS).join(', ')}.`);
   if (!tool) fail('usage', 'Usage: gluely stack set <layer> <any tool name>');
   const file = path.join(ws, 'workspace.yaml');
