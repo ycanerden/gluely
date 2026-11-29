@@ -18,11 +18,26 @@ export function findWorkspace(start = process.cwd()) {
 }
 
 export function requireWorkspace() {
-  const ws = process.env.GLUELY_WORKSPACE || findWorkspace();
+  const named = process.env.GLUELY_WORKSPACE;
+  // A folder named by hand that holds no workspace is a mistake, not a place to start writing.
+  if (named && !fs.existsSync(path.join(named, 'workspace.yaml'))) fail('no_workspace', `GLUELY_WORKSPACE points at ${named}, and there is no workspace.yaml there.`, 'Point it at the folder gluely init made, or unset it.');
+  const ws = named || findWorkspace();
   if (!ws) {
     fail('no_workspace', 'No workspace.yaml here or in a parent folder.', 'Run `gluely init <dir>`, or cd into your workspace.');
   }
   return path.resolve(ws);
+}
+
+// A command that writes where it is told writes into exports/ and nowhere else. Anything
+// wider lets one flag overwrite workspace.yaml, a ledger, or a git hook.
+export function outFile(ws, out, example) {
+  const file = path.resolve(ws, String(out));
+  const inside = path.relative(ws, file);
+  if (!inside || inside.startsWith('..') || path.isAbsolute(inside) || inside.split(path.sep)[0] !== 'exports' || inside === 'exports') {
+    fail('bad_path', `--out must be a file inside the workspace's exports/ folder, for example ${example}.`);
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  return { file, inside };
 }
 
 export function loadConfig(ws) {

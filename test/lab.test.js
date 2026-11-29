@@ -201,7 +201,9 @@ test('talks keep takeaways, count independent accounts, and refuse contact detai
   assert.equal(gone.ledger, 'talks');
   assert.equal(ok(['talk', 'themes'], ws).themes.objection.find((o) => /expensive/i.test(o.text)).times, 2);
   assert.equal(fs.readFileSync(path.join(ws, 'learning/talks.jsonl'), 'utf8').trim().split('\n').length, 6, 'the row and its retraction both stay in the file');
-  assert.equal(bad(['retract', first.added.id, '--why', 'again'], ws).code, 'unknown_entry');
+  // Retracting twice is retracting once, so a retry is safe. A row that never existed is still an error.
+  assert.equal(ok(['retract', first.added.id, '--why', 'again'], ws).already, true);
+  assert.equal(bad(['retract', 'talk-000000', '--why', 'never there'], ws).code, 'unknown_entry');
 });
 
 test('revenue is credited to channels and segments, and a lost deal needs a reason', () => {

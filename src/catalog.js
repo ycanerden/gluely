@@ -69,7 +69,7 @@ export const CATALOG = [
   { cli: 'flow', group: 'Start', tool: 'flow', title: 'The loop, from real state', does: 'The GTM loop with each step marked done, open or blocked.' },
   { cli: 'dashboard', group: 'Start', tool: 'dashboard', title: 'Draw the dashboard', writes: true,
     does: 'Write the dashboard page (results, activity, plays, decisions) and return the numbers behind it. Point the person to the file it names.',
-    flags: { out: str('Where to write the page, relative to the workspace. Defaults to exports/dashboard.html'), weeks: num('Weeks of activity to show, 1 to 104') } },
+    flags: { out: str('Where to write the page, inside exports/. Defaults to exports/dashboard.html'), weeks: num('Weeks of activity to show, 1 to 104') } },
 
   // ---------- Bets ----------
   { cli: 'bets list', bare: true, group: 'Bets', mcp: false, does: 'Every bet with its status, verdict and sample.',
@@ -161,7 +161,7 @@ export const CATALOG = [
     flags: { since: str('Only on or after this day, YYYY-MM-DD') } },
   { cli: 'revenue add', group: 'Logs', tool: 'revenue_add', title: 'Log a deal or revenue change', writes: true,
     does: 'Keep a revenue event and credit it to a segment, channel and bet. A lost deal needs why.',
-    flags: { type: req(one(REVENUE_TYPES, 'What happened')), account: req(str('Customer name or alias')), amount: num('Size of the deal or change, in their currency'), period: one(REVENUE_PERIODS, 'Defaults to once'), customers: num('How many customers this row stands for, for a cohort. Defaults to 1'), segment: str('Segment id'), channel: str('Channel id'), bet: str('Bet id'), play: str('Play id'), persona: str('Persona id'), competitor: str('Competitor id it was won against or lost to'), why: str('Why'), on: day('The day it happened'), by: BY },
+    flags: { type: req(one(REVENUE_TYPES, 'What happened')), account: req(str('Customer name or alias')), amount: num('Size of the deal or change, in their currency. Needed for everything but a lost deal'), period: one(REVENUE_PERIODS, 'Defaults to once'), customers: num('How many customers this row stands for, for a cohort. Defaults to 1'), segment: str('Segment id'), channel: str('Channel id'), bet: str('Bet id'), play: str('Play id'), persona: str('Persona id'), competitor: str('Competitor id it was won against or lost to'), why: str('Why'), on: day('The day it happened'), by: BY },
     eg: 'gluely revenue add --type won --account "Northwind (alias)" --amount 12000 --period yearly --channel linkedin-dm --bet cfo-linkedin-dm' },
   { cli: 'log', group: 'Logs', tool: 'log', title: 'Read the decision log', does: 'Every decision and correction, newest first.',
     flags: { kind: one(LOG_KINDS, 'Only this kind'), area: one(LOG_AREAS, 'Only this area'), play: str('Only this play'), scope: str('Only this person'), limit: num('Most entries') } },
@@ -174,14 +174,14 @@ export const CATALOG = [
   { cli: 'log drop', group: 'Logs', tool: 'log_drop', title: 'Drop a lesson', writes: true, destructive: true, does: 'Drop a lesson that no longer holds.',
     args: { id: req(str('Log entry id')) }, flags: { why: req(str('Why it is dropped')) } },
   { cli: 'import', group: 'Logs', tool: 'import', title: 'Bring history in from a CSV', writes: true,
-    does: 'Add every row of a CSV to a ledger, or none of them. Columns are the flags of the matching add command, without the dashes.',
+    does: 'Add every row of a CSV to a ledger, or none of them. Columns are the flags of the matching add command, without the dashes: gluely talk add --help, gluely revenue add --help and gluely bets measure --help list them (measurements also takes a bet column). Several values in one cell are separated by |.',
     args: { kind: req(one(['talks', 'revenue', 'measurements'], 'Which ledger')), file: req(str('Path to the CSV')) }, flags: { bet: str('measurements: the bet every row belongs to'), by: BY } },
   { cli: 'retract', group: 'Logs', tool: 'retract', title: 'Correct a ledger row', writes: true, destructive: true,
     does: 'Mark a ledger row (talk, measurement, revenue, sighting or idea) as wrong. It stays in the file and stops counting. Then add the corrected row.',
     args: { id: req(str('Row id, for example talk-1a2b3c')) }, flags: { why: req(str('What was wrong')), by: BY } },
   { cli: 'export', group: 'Logs', tool: 'export', title: 'Every ledger as one stream', writes: true,
     does: 'Every ledger row as NDJSON, each with the ledger it came from. Without --out it prints them and writes nothing.',
-    flags: { out: str('A file inside the workspace, for example exports/ledgers.ndjson') } },
+    flags: { out: str('A file inside exports/, for example exports/ledgers.ndjson') } },
 
   // ---------- Roulette ----------
   { cli: 'roulette', group: 'Roulette', tool: 'roulette', title: 'Roulette score', does: 'Every spin with how many ideas it produced and how many were tried. A spin is finished when one idea became a bet.' },
@@ -222,7 +222,7 @@ export const CATALOG = [
   { cli: 'check company', group: 'Brain', tool: 'check_company', title: 'Is this company excluded?', does: 'Checks a domain against the exclusion list (customers, partners, employer and so on). Exits 1 when it is excluded.',
     args: { domain: req(str('Company domain, for example acme.example')) } },
   { cli: 'guard', group: 'Brain', tool: 'guard', title: 'Sort a list before it leaves', writes: true,
-    does: 'Sorts a CSV into clear, to owners and held, and writes one file per bucket in exports/guard/. Only the clear file may go to an outside tool.',
+    does: 'Sorts a CSV into clear, to owners and held, and writes one file per bucket in exports/guard/. Only the clear file may go to an outside tool. It reads a column named domain, website, email, work_email, company, account, linkedin or name.',
     args: { file: req(str('Path to the CSV')) }, flags: { to: str('The tool it is going to'), customers: str('Optional CSV of current customers'), by: BY } },
 
   // ---------- Tests ----------
@@ -246,7 +246,7 @@ export const CATALOG = [
   { cli: 'plays validate', group: 'Plays', tool: 'plays_list', title: 'List plays', does: 'Every play with its status and signal, and any problems with them. Exits 1 when a play file is broken.' },
   { cli: 'plays start', group: 'Plays', tool: 'play_start', title: 'Start a play', writes: true,
     does: 'Start a play from a playbook. Returns the first question. Ask the person, then answer with gluely plays answer.',
-    args: { playbook: mreq(str('Playbook id from gluely playbooks')) }, flags: { as: str('Id for the new play, if it should differ from the playbook') } },
+    args: { playbook: mreq(str('Playbook id from gluely playbooks. Needed unless a person is at a terminal, who is then asked')) }, flags: { as: str('Id for the new play, if it should differ from the playbook') } },
   { cli: 'plays next', group: 'Plays', tool: 'play_next', title: 'Next question for a play', does: 'The next unanswered question for a play.', args: { play: req(str('Play id')) } },
   { cli: 'plays answer', group: 'Plays', tool: 'play_answer', title: 'Answer a play question', writes: true, does: "Save the person's answer to one play question. Returns the next question.",
     args: { play: req(str('Play id')), step: req(str('Step id from the question')), value: rest(mreq(str('The answer'))) }, flags: { by: BY } },
@@ -264,7 +264,7 @@ export const CATALOG = [
     flags: { fit: str('Share that fits, for example 30%'), touches: num('Touches per person'), checks: num('Checks per month'), 'meeting-rate': str('Share of touches that become meetings, for example 2%'), 'hit-rate': str('Share of lookups that find something, for example 60%') } },
   { cli: 'cost price', group: 'Cost', tool: 'cost_price', title: 'Save a price', writes: true, does: "Save the person's own price for a tool and job.",
     args: { tool: rest(req(str('Tool name'))) },
-    flags: { job: mreq(str('Job, for example find_email')), each: num('Price per call'), credits: num('Credits per call'), monthly: num('Monthly fee'), currency: str('Currency'), 'credit-price': num('Price of one credit'), 'credits-left': num('Credits left'), by: BY } },
+    flags: { job: mreq(str('Job id from gluely tools, for example contact-data')), each: num('Price per call'), credits: num('Credits per call'), monthly: num('Monthly fee'), currency: str('Currency'), 'credit-price': num('Price of one credit'), 'credits-left': num('Credits left'), by: BY } },
   { cli: 'cost approve', group: 'Cost', mcp: false, writes: true, person: true, does: 'A person approves the estimate for a play. Only a person, in a terminal.', args: { play: req(str('Play id')) } },
 
   // ---------- Tools ----------
@@ -273,13 +273,13 @@ export const CATALOG = [
     args: { layer: req(str('Layer id from gluely stack')), tool: rest(req(str('Any tool name'))) } },
   { cli: 'tools', group: 'Tools', tool: 'tools', title: 'Tool library', does: 'Tools by job, alphabetical, nobody ranked. Their own tools come first.', args: { job: str('Optional job to show in detail') } },
   { cli: 'tools add', group: 'Tools', tool: 'tools_add', title: 'Add a tool to the library', writes: true, does: 'Add their own tool to the library.',
-    args: { name: rest(req(str('Tool name'))) }, flags: { job: req(str('Job it does')), access: str('How it is reached, for example api or mcp') } },
+    args: { name: rest(req(str('Tool name'))) }, flags: { job: req(str('Job id from gluely tools, for example contact-data')), access: str('How it is reached, for example api or mcp') } },
   { cli: 'waterfall', group: 'Tools', tool: 'waterfall', title: 'Order tools for a job',
     does: 'Order the tools for a job by their own prices and blind tests. You run the calls, or a workflow tool step does inside an approved ceiling.',
-    args: { job: req(str('Job, for example find_email')) }, flags: { tools: str('Optional comma-separated tools to consider') } },
+    args: { job: req(str('Job id from gluely tools, for example contact-data')) }, flags: { tools: str('Optional comma-separated tools to consider') } },
   { cli: 'waterfall test', group: 'Tools', tool: 'waterfall_test', title: 'Record a blind test', writes: true, does: 'Record a blind test of a tool on a job: how many tried, right, wrong and unprovable.',
     args: { tool: rest(req(str('Tool name'))) },
-    flags: { job: req(str('Job')), tried: req(num('Rows tried')), right: req(num('Right')), wrong: num('Wrong'), unprovable: num('Could not be proven'), by: BY } },
+    flags: { job: req(str('Job id from gluely tools')), tried: req(num('Rows tried')), right: req(num('Right')), wrong: num('Wrong'), unprovable: num('Could not be proven'), by: BY } },
 
   // ---------- Runs ----------
   { cli: 'run', group: 'Runs', writes: true, outside: true,
@@ -330,8 +330,8 @@ export const GLOBAL_FLAGS = {
   json: bool('Print the result as JSON and nothing else. GLUELY_JSON=1 does the same for every call'),
   workspace: str('The workspace to use, from any folder. GLUELY_WORKSPACE does the same'),
   args: str('Inputs as JSON instead of flags: a JSON object, @file.json, or - for stdin. Keys are flag names, and "_" holds the positionals. Flags given on the line win'),
-  'dry-run': bool('Do it on a copy of the workspace, say what would be written, and write nothing'),
-  key: str('A name for this write. A second write with the same key changes nothing and returns the first, so a retry is safe'),
+  'dry-run': bool('For a write that stays inside the workspace: do it on a copy, say what would be written, and write nothing'),
+  key: str('A name for a write that adds a ledger row. A second write with the same key changes nothing and returns the first row, so a retry is safe'),
   pick: str('Print only these fields of the JSON, comma-separated, for example verdict,measured.n'),
   by: BY,
   help: bool('How to call this command'),

@@ -39,8 +39,10 @@ export function readDay(value, { flag = 'on', future = false, now = Date.now() }
 
 export function readNumber(flag, value, { min = 0, fallback = 0, whole = false } = {}) {
   if (value === undefined || value === null || value === '' || value === true) return fallback;
-  const n = Number(String(value).replace(/[, ]/g, ''));
-  if (!Number.isFinite(n) || n < min) fail('bad_number', `--${flag} must be a number of ${min} or more.`);
+  const text = String(value).replace(/[, ]/g, '');
+  // Plain digits only: 1e308 and 0x10 are numbers to a computer and typos to everyone else.
+  const n = /^-?(?:\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
+  if (!Number.isFinite(n) || n < min || Math.abs(n) > Number.MAX_SAFE_INTEGER) fail('bad_number', `--${flag} must be a number of ${min} or more.`);
   if (whole && !Number.isInteger(n)) fail('bad_number', `--${flag} must be a whole number.`);
   return n;
 }
@@ -77,6 +79,10 @@ export function append(ws, name, entry, { by, check = [] } = {}) {
 export function retract(ws, id, { why, by } = {}) {
   if (!id) fail('usage', 'Usage: gluely retract <id> --why "<what was wrong>"');
   if (!why) fail('usage', 'A retraction needs --why, so the history says what was wrong.');
+  for (const ledger of Object.keys(LEDGERS)) {
+    const done = read(ws, ledger, { all: true }).find((row) => row.retracts === id);
+    if (done) return { retracted: id, ledger, by_row: done.id, already: true, note: 'This row was already retracted, so nothing was added.' };
+  }
   const name = Object.keys(LEDGERS).find((key) => read(ws, key).some((row) => row.id === id));
   if (!name) fail('unknown_entry', `No ledger row "${id}".`, String(id).startsWith('log-') ? `Decisions and corrections are closed with gluely log drop ${id} --why "<reason>".` : 'Run gluely search to find it. Rows already retracted are gone from view.');
   const row = append(ws, name, { retracts: id, why }, { by, check: [why] });

@@ -17,7 +17,7 @@ import { importRows } from './import.js';
 import { buildAgenda, buildScoreboard, renderScoreboard } from './scoreboard.js';
 import { buildMap, search } from './search.js';
 import { addTalk, listTalks, talkThemes } from './talks.js';
-import { requireWorkspace } from './workspace.js';
+import { outFile, requireWorkspace } from './workspace.js';
 
 const line = (ok, text) => console.log(`${ok ? mark.ok() : mark.bad()} ${text}`);
 const warn = (list) => { for (const w of list || []) console.log(`${mark.warn()} ${w}`); };
@@ -426,10 +426,7 @@ export const labCommands = {
     const rows = exportAll(ws);
     const out = args.flags.out;
     if (out) {
-      const file = path.resolve(ws, out);
-      const inside = path.relative(ws, file);
-      if (!inside || inside.startsWith('..') || path.isAbsolute(inside)) fail('bad_path', '--out must be a file inside the workspace, for example exports/ledgers.ndjson.');
-      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const { file, inside } = outFile(ws, out, 'exports/ledgers.ndjson');
       fs.writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : ''));
       const data = { file: inside, rows: rows.length, format: 'ndjson: one JSON row per line, each with the ledger it came from' };
       return { data, render: () => line(true, `${data.rows} rows written to ${data.file}. Load it into any database.`) };

@@ -178,10 +178,10 @@ gluely next --json         # what needs doing now, and who each item waits on: t
 - **Exit codes that mean something.** 0 done, 1 the answer is no, 2 fix the call, 3 only a person may do this.
 - **Strict in.** Unknown flags and subcommands are refused, never dropped, and every missing input is named at once.
 - **JSON in.** `--args '{...}'`, `--args @file.json` or `--args -` for stdin, so long text never fights the shell.
-- **Try before you write.** `--dry-run` on any write runs it on a copy and says which files would change.
+- **Try before you write.** `--dry-run` on a write runs it on a copy of the workspace and says which files would change.
 - **Safe to retry.** `--key <name>` makes a write land once, however often it is sent.
 - **A day at once.** `gluely batch` runs many commands from stdin, all of them or none.
-- **Approvals stay with people.** `gluely cost approve` and `gluely runs approve` can't be run by an agent, in any mode.
+- **Approvals stay with people.** `gluely cost approve` and `gluely runs approve` ask a person at a terminal, and are refused under `--json`, in a batch, in a dry run and over MCP. This stops an agent that follows the rules, and git shows the rest: see the limits in the doc below.
 
 [docs/agents.md](docs/agents.md) has the whole contract.
 

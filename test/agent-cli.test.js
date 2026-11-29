@@ -295,3 +295,60 @@ test('an agent can ask for less, set its defaults once, and is told who each ite
   assert.deepEqual([outside.code, outside.json.workspace], [0, null]);
   assert.match(outside.json.next, /gluely init/);
 });
+
+test('what an audit broke stays fixed', () => {
+  const ws = lab();
+  const clean = status(ws);
+  // A dry run asked for inside the JSON is a dry run, with a dash or an underscore.
+  for (const flag of ['dry-run', 'dry_run']) {
+    const dry = ok(['talk', 'add', '--args', JSON.stringify({ with: 'user', summary: 'asked in JSON', [flag]: true })], ws);
+    assert.deepEqual([dry.dry_run, dry.written], [true, false]);
+  }
+  assert.equal(lines(ws, 'learning/talks.jsonl'), 0);
+  // One command in a batch can't be a dry run on its own, and a line of plain words is a command.
+  assert.match(piped(['batch', '--json'], ws, JSON.stringify({ run: 'talk add', args: { with: 'user', summary: 'x', 'dry-run': true } })).json.error.message, /covers the whole batch/);
+  const words = piped(['batch', '--json'], ws, '["talk", "add", "--with", "user", "--summary", "from a list of words"]');
+  assert.deepEqual([words.code, words.json.written], [0, true]);
+  // A failed batch has the same error shape as any failed call.
+  const failed = piped(['batch', '--json'], ws, JSON.stringify({ run: 'talk add', args: { with: 'nobody', summary: 'x' } })).json;
+  assert.deepEqual([failed.ok, failed.error.code, failed.error.fix, failed.error.failed_at], [false, 'batch_failed', 'call', 1]);
+  // A file a command writes on request goes into exports/ and nowhere else.
+  for (const out of ['workspace.yaml', '.git/hooks/pre-commit', 'learning/talks.jsonl', 'exports', '../x.ndjson']) {
+    assert.equal(gluely(['export', '--out', out, '--json'], ws).json.error.code, 'bad_path', out);
+    assert.equal(gluely(['dashboard', '--out', out, '--json'], ws).json.error.code, 'bad_path', out);
+  }
+  assert.equal(ok(['export', '--out', 'exports/all.ndjson'], ws).file, path.join('exports', 'all.ndjson'));
+  assert.ok(fs.readFileSync(path.join(ws, 'workspace.yaml'), 'utf8').includes('Acme'));
+  assert.equal(gluely(['log', 'promote', 'log-000000', '--to', '../outside.md', '--json'], ws).json.error.code, 'bad_path');
+  // A workspace named by hand that isn't one is refused, for a write, a read and the brief.
+  const nowhere = path.join(tempDir(), 'nope');
+  for (const call of [['talk', 'add', '--with', 'user', '--summary', 'x'], ['scoreboard'], ['brief'], ['doctor']]) {
+    const r = gluely([...call, '--json'], ws, { GLUELY_WORKSPACE: nowhere });
+    assert.deepEqual([r.code, r.json.error.code], [2, 'no_workspace'], call.join(' '));
+  }
+  assert.ok(!fs.existsSync(nowhere));
+  assert.equal(gluely(['talk', 'add', '--args', '@exports', '--json'], ws).json.error.code, 'missing_file');
+  // An unknown flag is an unknown flag wherever it sits, and a number is plain digits.
+  assert.equal(gluely(['talk', '--bogus', '--json'], ws).json.error.code, 'unknown_flag');
+  assert.equal(gluely(['talk', '--json', '--bogus'], ws).json.error.code, 'unknown_flag');
+  for (const n of ['1e308', '0x10', 'abc', '-1']) assert.equal(gluely(['talk', 'list', '--limit', n, '--json'], ws).json.error.code, 'bad_number', n);
+  assert.equal(gluely(['bets', 'measure', 'clinic-email', '--n', '10.5', '--hits', '1', '--json'], ws).json.error.code, 'bad_number');
+  // Retracting twice is retracting once.
+  const row = ok(['bets', 'measure', 'clinic-email', '--n', '10', '--hits', '1'], ws).added.id;
+  assert.equal(ok(['retract', row, '--why', 'wrong week'], ws).already, undefined);
+  assert.equal(ok(['retract', row, '--why', 'wrong week'], ws).already, true);
+  assert.equal(lines(ws, 'learning/measurements.jsonl'), 2);
+  // The usual disguises of an address are seen through, and a long text with no spaces is quick.
+  for (const text of ['mira＠fernwick.example', 'mira [at] fernwick.example', 'mira%40fernwick.example', 'mi​ra@fernwick.example', 'see lnkd.in/abc123']) {
+    assert.equal(gluely(['talk', 'add', '--with', 'user', '--summary', text, '--json'], ws).json.error.code, 'personal_data', text);
+  }
+  const started = Date.now();
+  assert.equal(piped(['talk', 'add', '--args', '-', '--dry-run', '--json'], ws, JSON.stringify({ with: 'user', summary: 'x'.repeat(300000) })).code, 0);
+  assert.ok(Date.now() - started < 8000, 'a long unbroken text is checked in a blink');
+  // Drawn for a person, logged text can't retitle the terminal or clear the screen.
+  const drawn = gluely(['talk', 'add', '--with', 'user', '--summary', 'hello\u001b]0;owned\u0007\u001b[2J there', '--dry-run'], ws).out;
+  assert.ok(!drawn.includes('\u001b]') && !drawn.includes('\u001b[2J'));
+  assert.equal(gluely(['commands', 'bets measure', '--json'], ws).json.command, 'bets measure');
+  assert.equal(status(ws).includes('workspace.yaml'), false);
+  assert.ok(clean !== undefined);
+});

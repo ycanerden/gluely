@@ -24,10 +24,16 @@ const HOMES = {
   positioning: 'context/positioning.md',
   bet: 'bets/',
 };
+// Every repeat is bounded, so a long text with no spaces is checked in a blink, not in minutes.
 const PERSONAL = [
-  [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/i, 'an email address'],
-  [/(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/[^\s"')]*/i, 'a LinkedIn profile'],
+  [/[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+/i, 'an email address'],
+  [/(?:https?:\/\/)?(?:[\w-]{1,30}\.)?(?:linkedin\.com\/in\/|lnkd\.in\/)[^\s"')]{0,200}/i, 'a LinkedIn profile'],
 ];
+// What an address looks like once the usual disguises are undone: a full-width @, a hidden
+// zero-width space, "[at]", "%40", or spaces around the @. This is a guard against slips,
+// not against someone determined. Phone numbers and other profile links are not caught.
+const undisguised = (text) => String(text).normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+  .replace(/\s{0,3}(?:\[at\]|\(at\)|%40)\s{0,3}/gi, '@').replace(/(\S) @ (?=\S)/g, '$1@');
 const FILLER = new Set(['about', 'after', 'again', 'also', 'been', 'from', 'have', 'here', 'just', 'like', 'more', 'that', 'them', 'then', 'they', 'this', 'very', 'want', 'were', 'what', 'when', 'will', 'with', 'would', 'your']);
 
 const logFile = (ws) => path.join(ws, 'learning', 'log.jsonl');
@@ -44,7 +50,7 @@ function readEvents(ws) {
 export function refuseNames(fields) {
   for (const value of fields) {
     for (const [pattern, label] of PERSONAL) {
-      if (value && pattern.test(value)) fail('personal_data', `This contains ${label}, and the log keeps lessons, not people.`, 'Replace it with a placeholder like {first_name}, then log it again.');
+      if (value && pattern.test(undisguised(value))) fail('personal_data', `This contains ${label}, and the log keeps lessons, not people.`, 'Replace it with a placeholder like {first_name}, then log it again.');
     }
   }
 }
@@ -90,6 +96,7 @@ function closeEntry(ws, id, event, details) {
 
 export function promoteEntry(ws, id, to) {
   if (!to) fail('usage', 'Usage: gluely log promote <id> --to <context file or test id>');
+  if (path.isAbsolute(String(to)) || String(to).split(/[\\/]/).includes('..')) fail('bad_path', '--to names a file inside the workspace, such as context/messaging/voice.md, or a test id.');
   return closeEntry(ws, id, 'promoted', { to });
 }
 

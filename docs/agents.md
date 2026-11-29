@@ -79,7 +79,7 @@ A write with `--dry-run` runs on a copy of the workspace and the copy is thrown 
 }
 ```
 
-A mistake fails in a dry run exactly as it would for real, so it is also the way to check a call. Three kinds of command have no dry run: a read (it changes nothing), an approval (a person's), and a command that reaches outside the workspace. `gluely run` is one of those, and has `--plan` instead.
+A mistake fails in a dry run exactly as it would for real, so it is also the way to check a call. Three kinds of command have no dry run: a read (it changes nothing), an approval (a person's), and a command that reaches outside the workspace. `gluely run` is one of those, and has `--plan` instead. `gluely commands <command> --json` says which with `dry_run`. A dry run asked for inside `--args` (`"dry_run": true`) counts the same as the flag.
 
 ### Retry safely: `--key`
 
@@ -109,9 +109,9 @@ One JSON object per line, from a file or stdin. Lines that start with `#` are sk
 gluely batch day.ndjson --key 2026-12-01 --by claude-code/opus --json
 ```
 
-- Every command is tried on a copy first. If one fails, nothing is written and the result names it.
+- Every command is tried on a copy first. If one fails, nothing is written, and the answer is `{"ok": false, "error": {"code": "batch_failed", "failed_at": 3, ...}, "results": [...]}` with each command's own result beside it.
 - `--keep-going` writes the ones that work and reports the rest.
-- `--dry-run` only rehearses, and says which files would change.
+- `--dry-run` only rehearses, and says which files would change. It covers the whole batch: one command in a batch can't be a dry run on its own.
 - `--key day` gives each command the key `day:1`, `day:2` and so on, so the whole batch can be sent again.
 - A later command can use what an earlier one made: place a bet, start it, measure it.
 - Approvals, `gluely run` and anything else that reaches outside the workspace are refused in a batch.
@@ -140,7 +140,7 @@ stdout is still one JSON value:
 | Exit | `fix` | Meaning | What to do |
 |---|---|---|---|
 | 0 | | Done. | |
-| 1 | `state` | Gluely ran and the answer is no: a check failed, or the workspace is not in a state for this. | Read `hint`. For a check such as `gluely check draft`, the data is on stdout as usual. |
+| 1 | `state` | Gluely ran and the answer is no. Either the workspace is not in a state for this, and stdout is an error. Or a check said no (`gluely check draft`, `gluely cost`, `gluely run --plan`, a `validate`), and stdout is that command's normal data. | Read `hint`, or the data. |
 | 2 | `call` | The call is wrong: unknown command or flag, a missing or invalid input, an id that doesn't exist. | Change the call and run it again. |
 | 3 | `person` | Only a person may do this. | Give them the command in `hint`. |
 | 70 | `none` | A bug in Gluely. | Don't retry. Report it. |
@@ -152,6 +152,9 @@ A call is checked against the catalog before any of it runs:
 - Every missing input is named at once, not one per try.
 - A flag given twice is refused, unless that flag may repeat on that command.
 - `--why --by me` is a forgotten value, not a reason that reads "--by".
+- A number is plain digits. `1e308`, `0x10` and `-1` are refused.
+
+A command that writes a file where you tell it (`gluely export --out`, `gluely dashboard --out`) writes inside `exports/` and nowhere else.
 
 ## What waits on whom: `gluely next`
 
@@ -164,11 +167,21 @@ Each item has `who`: `agent`, `person` or `both`, and `how`: the agent's part.
 
 An agent working on its own does the `agent` items, prepares the `both` items, and brings the `person` items to a person with the numbers.
 
-## What an agent can never do
+## What an agent must not do, and what stops it
 
-- **Approve spending or a send.** `gluely cost approve` and `gluely runs approve` need a person in a terminal. They exit 3 under `--json`, have no dry run, are refused in a batch and have no MCP tool.
+
+- **Approve spending or a send.** `gluely cost approve` and `gluely runs approve` ask a person at a terminal. They exit 3 under `--json`, with `--args`, in a dry run and in a batch, and have no MCP tool.
 - **Call a winner the numbers don't show.** `gluely bets judge` does the arithmetic. `gluely bets close` records a person's verdict and their reason, and an agent can run it when the verdict agrees with the arithmetic, or is `lost` or `inconclusive`. Closing a bet as `won` against the numbers exits 3: a person overrules the numbers, in a terminal.
-- **Log a person.** Email addresses and profile links are refused in every log.
+- **Log a person.** Email addresses and LinkedIn profile links are refused in every log, including the usual disguises (`[at]`, a full-width @). Phone numbers and other profile links are not caught, so leave them out.
+
+### What this does not stop
+
+These checks stop an agent that follows the rules, and they stop accidents. They are not a lock. The workspace is files on a disk the agent can write, so an agent with a shell that sets out to cheat can fake a terminal or edit a play's approval by hand, and Gluely can't tell. Two things keep that honest:
+
+- Everything is in git. An approval, a closed bet and every ledger row is a line in a diff with a date, so a person reviewing the commit sees it.
+- Give an agent you don't fully trust the MCP server instead of a shell. It has no tool for an approval and can't touch files.
+
+Signed approvals, which would make this a lock, are not built.
 
 ## Adding a command
 

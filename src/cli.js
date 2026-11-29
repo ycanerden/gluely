@@ -164,16 +164,16 @@ export function parseArgs(argv) {
     };
     if (eq > -1) set(body.slice(0, eq), body.slice(eq + 1));
     else if (BOOLEAN_FLAGS.has(body)) parsed.flags[body] = true;
-    else if (i + 1 >= argv.length) fail('usage', `--${body} needs a value.`);
+    else if (i + 1 >= argv.length) { if (KNOWN_FLAGS.has(body)) fail('usage', `--${body} needs a value.`); parsed.flags[body] = true; }
     // `--why --by me` is a forgotten value, not a reason that reads "--by".
-    else if (/^--[a-z]/.test(argv[i + 1]) && KNOWN_FLAGS.has(argv[i + 1].slice(2).split('=')[0])) fail('usage', `--${body} needs a value.`);
+    else if (/^--[a-z]/.test(argv[i + 1]) && KNOWN_FLAGS.has(argv[i + 1].slice(2).split('=')[0])) { if (KNOWN_FLAGS.has(body)) fail('usage', `--${body} needs a value.`); parsed.flags[body] = true; }
     else set(body, argv[++i]);
   }
   return parsed;
 }
 
 const spawnOpen = (url) => spawn('open', [url], { stdio: 'ignore', detached: true }).unref();
-const activeWorkspace = () => process.env.GLUELY_WORKSPACE || findWorkspace();
+const activeWorkspace = () => (process.env.GLUELY_WORKSPACE ? requireWorkspace() : findWorkspace());
 const line = (ok, text) => console.log(`${ok ? mark.ok() : mark.bad()} ${text}`);
 
 // Each command returns { data, render, exit }. `render` is skipped under --json.
@@ -745,7 +745,7 @@ Object.assign(commands, {
   },
 
   commands(args) {
-    const words = args._;
+    const words = args._.flatMap((w) => String(w).trim().split(/\s+/)).filter(Boolean);
     if (words.length) {
       const found = resolve(words[0], words.slice(1));
       const members = group(words[0]);
@@ -857,6 +857,10 @@ function inspect({ entry, words }, name, rest, flags) {
   for (const [flag, value] of Object.entries(flags)) {
     if (Array.isArray(value) && !entry.flags[flag]?.repeat) fail('usage', `--${flag} was given ${value.length} times. gluely ${entry.cli} takes it once.`);
   }
+  for (const [flag, value] of Object.entries(flags)) {
+    if (entry.flags[flag]?.type !== 'number' || typeof value !== 'string' || value === '') continue;
+    if (!/^(?:\d[\d, ]*\.?\d*|\.\d+)$/.test(value.trim())) fail('bad_number', `--${flag} must be a number of zero or more, in plain digits. It got "${value}".`);
+  }
   const blank = (v) => v === undefined || v === '' || v === true;
   const missing = [
     ...names.filter((arg, i) => entry.args[arg].required && blank(given[i])).map((arg) => `<${arg}>`),
@@ -956,7 +960,8 @@ function readBatch(file) {
   const trimmed = text.trim();
   if (!trimmed) fail('empty_batch', 'The batch holds no commands.', 'One JSON object per line: {"run": "talk add", "args": {"with": "customer", "summary": "..."}}');
   if (trimmed.startsWith('[')) {
-    try { const list = JSON.parse(trimmed); if (Array.isArray(list)) return list.map((item, i) => ({ item, line: i + 1 })); } catch { /* not one JSON list, so read it line by line */ }
+    // One JSON list of commands. A list of plain words is one command, written as words.
+    try { const list = JSON.parse(trimmed); if (Array.isArray(list) && list.some((item) => item && typeof item === 'object')) return list.map((item, i) => ({ item, line: i + 1 })); } catch { /* not one JSON list, so read it line by line */ }
   }
   return text.split('\n').map((raw, i) => ({ raw: raw.trim(), line: i + 1 })).filter((l) => l.raw && !l.raw.startsWith('#')).map(({ raw, line }) => {
     try { return { item: JSON.parse(raw), line }; } catch (error) { return fail('bad_batch', `Line ${line} is not valid JSON: ${error.message}`); }
@@ -977,6 +982,8 @@ function toCall({ item, line }, n, batchFlags) {
     if (item.key !== undefined) call.flags.key = String(item.key);
     if (item.by !== undefined) call.flags.by = String(item.by);
   } else bad('it is not a JSON object.');
+  const wantsDry = (o) => o && (o['dry-run'] !== undefined || o.dry_run !== undefined);
+  if (wantsDry(call.flags) || wantsDry(input) || (!Array.isArray(item) && wantsDry(item))) bad('a dry run covers the whole batch, not one command in it. Run gluely batch --dry-run.');
   const [name, ...rest] = call._;
   const found = resolve(name, rest);
   if (name === 'batch' || SERVERS.has(name) || found?.entry.outside || found?.entry.person) {
@@ -1018,7 +1025,9 @@ async function batch(args) {
   const total = calls.length;
   const finish = (results, written, extra = {}) => {
     const failed = results.filter((r) => !r.ok);
-    const data = { ok: !failed.length, written, total, ran: results.length, failed: failed.length, ...extra, results };
+    // A failed batch answers in the same shape as any failed call, and keeps every result beside it.
+    const error = failed.length ? { error: { code: 'batch_failed', message: `Command ${failed[0].n} of ${total} (${failed[0].run}) did not work: ${failed[0].error?.message || `it exited ${failed[0].exit}`}`, ...(extra.note ? { hint: extra.note } : {}), fix: failed[0].error?.fix || 'state', failed_at: failed[0].n } } : {};
+    const data = { ok: !failed.length, ...error, written, total, ran: results.length, failed: failed.length, ...extra, results };
     return {
       data,
       exit: failed.length ? failed[0].exit || 1 : 0,
@@ -1045,19 +1054,35 @@ async function batch(args) {
   return finish(results, added, results.every((r) => r.ok) ? (added ? {} : { note: 'Every row was already there under these keys, so nothing was added.' }) : { note: 'A command that worked on the copy failed on the workspace. The ones before it were written.' });
 }
 
+// Logged text is data from outside. Drawn for a person, it must not be able to retitle the
+// terminal or clear the screen, so everything but Gluely's own colours is taken out.
+function calmly(draw) {
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = (chunk, ...more) => write(typeof chunk === 'string'
+    ? chunk.replace(/\x1b\[(\d{1,2})m/g, '\u0000SGR$1\u0000').replace(/\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\)?|\[[0-?]*[ -\/]*[@-~]|[@-Z\\-_])?/g, '').replace(/[\x01-\x08\x0b-\x1f\x7f]/g, '').replace(/\u0000SGR(\d{1,2})\u0000/g, '\x1b[$1m').replace(/\u0000/g, '')
+    : chunk, ...more);
+  try { return draw(); } finally { process.stdout.write = write; }
+}
+
 export async function main(argv) {
   const wantsJson = argv.includes('--json') || process.env.GLUELY_JSON === '1' || argv.some((a) => a === '--pick' || a.startsWith('--pick='));
   // Known before the line is parsed, so even a parse error can say how the command is called.
   const words = argv.filter((a) => !a.startsWith('-'));
   let entry = resolve(words[0], words.slice(1))?.entry || null;
   try {
-    const args = parseArgs(argv.map((a) => (a === '-h' ? '--help' : a)));
-    if (wantsJson) args.flags.json = true;
+    let args = parseArgs(argv.map((a) => (a === '-h' ? '--help' : a)));
+    if (args.flags.args !== undefined && args._[0] !== 'batch') {
+      const first = resolve(args._[0], args._.slice(1));
+      args = mergeInput(args, readJsonInput(args.flags.args), first?.entry, first?.words ?? 1);
+      delete args.flags.args;
+    }
+    if (wantsJson || args.flags.json === true || args.flags.json === 'true' || args.flags.pick !== undefined) args.flags.json = true;
+    const json = Boolean(args.flags.json);
     const [name, ...rest] = args._;
     if (args.flags.version) { console.log(wantsJson ? JSON.stringify({ version: VERSION }) : VERSION); return 0; }
     const found = resolve(name, rest);
     entry = found?.entry || null;
-    if (args.flags.help) return printHelp(name, rest, found, wantsJson);
+    if (args.flags.help) return printHelp(name, rest, found, json);
     if (name === 'studio') {
       const ws = args.flags.workspace ? path.resolve(args.flags.workspace) : requireWorkspace();
       const { url } = await startStudio(ws, { port: args.flags.port ? Number(args.flags.port) : 4600 });
@@ -1077,7 +1102,7 @@ export async function main(argv) {
     if (args.flags.workspace !== undefined) useWorkspace(args.flags.workspace);
     const out = name === 'batch' ? await batch(args) : args.flags['dry-run'] ? await rehearse(args) : await invoke(args);
     if (args.flags.json) console.log(JSON.stringify(args.flags.pick === undefined ? out.data : pick(out.data, args.flags.pick), null, 2));
-    else out.render();
+    else calmly(() => out.render());
     return out.exit ?? 0;
   } catch (error) {
     if (error instanceof Cancelled) { say(); say(color.dim('Stopped. Your answers are saved, so run the same command to pick up here.')); return 130; }

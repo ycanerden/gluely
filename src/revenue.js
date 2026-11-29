@@ -58,7 +58,7 @@ function roll(rows) {
     won: heads(won),
     lost: heads(lost),
     win_rate: won.length + lost.length ? heads(won) / (heads(won) + heads(lost)) : null,
-    mrr: monthly('won') + monthly('expansion') - monthly('contraction') - monthly('churn'),
+    mrr: Math.round((monthly('won') + monthly('expansion') - monthly('contraction') - monthly('churn')) * 100) / 100,
     churned_customers: heads(rows.filter((r) => r.type === 'churn')),
     won_value: sum('won'),
     open_pipeline: openPipeline(rows),

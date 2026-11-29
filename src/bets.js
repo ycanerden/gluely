@@ -293,8 +293,8 @@ export function measureBet(ws, id, flags = {}) {
   const type = metricType(spec);
   const arm = flags.arm || 'variant';
   if (!['variant', 'control'].includes(arm)) fail('usage', '--arm must be variant or control. Control is the same audience without the change.');
-  const n = readNumber('n', flags.n, { fallback: null });
-  const hits = readNumber('hits', flags.hits, { fallback: null });
+  const n = readNumber('n', flags.n, { fallback: null, whole: true });
+  const hits = readNumber('hits', flags.hits, { fallback: null, whole: true });
   if (n === null || n <= 0 || hits === null) fail('usage', `Usage: gluely bets measure ${id} --n <${type === 'rate' ? 'tries' : `${spec.metric?.per || 'period'}s`}> --hits <${spec.metric?.hit || 'hits'}> [--spent n] [--value n] [--on YYYY-MM-DD] [--note "..."]. Both --n and --hits are needed, and --hits 0 is a real result.`);
   if (type === 'rate' && hits > n) fail('bad_number', `--hits can't be more than --n. ${id} measures a rate: hits out of tries.`);
   const on = readDay(flags.on);

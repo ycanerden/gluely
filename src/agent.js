@@ -26,12 +26,12 @@ const HOW_TO_CALL = {
   output: 'Add --json to any command, or set GLUELY_JSON=1 once. stdout is then one JSON value and nothing else.',
   inputs: 'Flags, or one JSON object: --args \'{"bet":"cfo-dm","n":40,"hits":3}\', --args @file.json, or --args - to read stdin. Long text with quotes is safest this way.',
   discover: 'gluely commands --json lists every command. gluely commands <command> --json gives its inputs. Unknown flags are refused, with the nearest real one.',
-  dry_run: 'Add --dry-run to any write. It runs on a copy, says which files would change and what would come back, and writes nothing.',
-  retry: 'Add --key <name> to a write that adds a row. The same key again writes nothing and returns the first row, so a retry never counts twice.',
+  dry_run: 'Add --dry-run to any write that stays inside the workspace. It runs on a copy, says which files would change and what would come back, and writes nothing. gluely run has --plan instead.',
+  retry: 'Add --key <name> to a write that adds a row to a ledger. The same key again writes nothing and returns the first row, so a retry never counts twice. A command that creates a file fails with exists on a second try.',
   many: 'gluely batch runs many commands from stdin, one JSON object per line. Nothing is written unless every one works.',
   less: 'Add --pick a,b.c to get only those fields.',
   who: 'Pass --by <agent/model> on every write, so the history says who.',
-  errors: 'On a failure stdout is {"ok": false, "error": {"code", "message", "hint", "fix"}}. fix is call (change the command), state (read the hint), or person (hand them the command).',
+  errors: 'On a failure stdout is {"ok": false, "error": {"code", "message", "hint", "fix"}}. fix is call (change the command), state (read the hint), or person (hand them the command). A check that says no, such as gluely check draft or gluely cost, exits 1 with its normal data.',
   exit_codes: EXIT_CODES,
 };
 
@@ -115,7 +115,7 @@ export function readJsonInput(value) {
   if (text === '-') { text = fs.readFileSync(0, 'utf8'); from = 'stdin'; }
   else if (text.startsWith('@')) {
     const file = path.resolve(text.slice(1));
-    if (!fs.existsSync(file)) fail('missing_file', `No file at ${text.slice(1)}.`);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) fail('missing_file', `No file at ${text.slice(1)}.`);
     text = fs.readFileSync(file, 'utf8');
     from = path.basename(file);
   }
