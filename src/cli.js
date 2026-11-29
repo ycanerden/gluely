@@ -9,6 +9,7 @@ import { renderDashboardPage } from './dashboard-page.js';
 import { diagnose } from './doctor.js';
 import { buildFlow, renderFlow } from './flow.js';
 import { initWorkspace } from './init.js';
+import { FLAGS, labCommands } from './lab-cli.js';
 import { addTool, loadLibrary, loadPlaybooks, toolsForJob } from './library.js';
 import { addEntry, dropEntry, learn, listEntries, logCorrection, promoteEntry, recall } from './log.js';
 import { color, fail, GluelyError, mark, printIssues } from './output.js';
@@ -32,7 +33,9 @@ import { installInfo, updateGluely } from './update.js';
 import { contextVersion, findWorkspace, GLUELY_ROOT, parseCsv, requireWorkspace } from './workspace.js';
 
 const VERSION = JSON.parse(fs.readFileSync(path.join(GLUELY_ROOT, 'package.json'), 'utf8')).version;
-const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'no-git', 'no-skills', 'strict', 'plan', 'pull', 'once']);
+const BOOLEAN_FLAGS = new Set(['json', 'help', 'version', 'no-git', 'no-skills', 'strict', 'plan', 'pull', 'once', 'wild']);
+// Flags that may be given more than once, such as two objections from one talk.
+const MULTI_FLAGS = new Set(['pain', 'objection', 'request', 'praise', 'quote', 'competitor', 'decision', 'next', 'user', 'influencer']);
 
 const HELP = `gluely ${VERSION}: an open-source GTM brain. Your agent thinks. Gluely remembers and checks.
 
@@ -42,6 +45,27 @@ Start
   gluely doctor                                                  where you stand and what to do next
   gluely flow                                                    the loop, drawn from real state
   gluely dashboard [--out <file>] [--weeks 26]                   the loop's numbers on one page you open in a browser
+
+The lab: bets, logs and the playbook
+  gluely bets plan --baseline 3% --target 8% [--pace 50]         can this bet be answered at all, and how long would it take?
+  gluely bets new <id> --segment <s> --channel <c> --metric <m> --baseline 3% --target 8% --deadline <day>
+  gluely bets start <id> [--started <day>] | measure <id> --n <tries> --hits <n>   fix the design, then add what happened
+  gluely bets judge <id> | close <id> --verdict <v> --why <w>    the arithmetic, then a person's call
+  gluely bets | scoreboard                                       every bet, and the channel by segment grid
+  gluely segments | channels | competitors | personas            the map bets are placed on. add <id> writes a draft
+  gluely competitors saw <id> --what pricing --text <t> | check <id>   what a competitor did, and what is stale
+  gluely talk add --with customer --summary <s> [--pain ..] [--objection ..] [--quote ..]   log any conversation
+  gluely talk themes                                             what keeps coming up, and from how many accounts
+  gluely revenue add --type won --account <a> --amount <n>       customers and money, credited to a channel and a bet
+  gluely roulette spin | ideas [add | promote <id> --as <bet>]   ten constraints for stupid ideas. One must be tried
+  gluely automations [new <id> --kind manual --steps "a | b"]    how the work gets done, by hand or by machine
+  gluely playbook build                                          rebuild playbook/PLAYBOOK.md from everything above
+  gluely next                                                    what needs doing this week, most urgent first
+  gluely bets set <id> ... | reopen <id> --why <w>               change a draft, or reopen a closed bet
+  gluely import <talks|revenue|measurements> <file.csv>          bring history in from a spreadsheet, all rows or none
+  gluely search "<words>" | map                                  find anything, or see where everything lives
+  gluely retract <row-id> --why <w> | export [--out <file>]      correct a ledger row, or dump every ledger
+  gluely demo <dir>                                              a made-up company with months of history, to look around
 
 Brain
   gluely context check | version                                 is the context filled and valid?
@@ -116,9 +140,13 @@ export function parseArgs(argv) {
     if (!arg.startsWith('--')) { parsed._.push(arg); continue; }
     const body = arg.slice(2);
     const eq = body.indexOf('=');
-    if (eq > -1) parsed.flags[body.slice(0, eq)] = body.slice(eq + 1);
+    const set = (key, value) => {
+      if (MULTI_FLAGS.has(key) && parsed.flags[key] !== undefined) parsed.flags[key] = [].concat(parsed.flags[key], value);
+      else parsed.flags[key] = value;
+    };
+    if (eq > -1) set(body.slice(0, eq), body.slice(eq + 1));
     else if (BOOLEAN_FLAGS.has(body)) parsed.flags[body] = true;
-    else if (i + 1 < argv.length) parsed.flags[body] = argv[++i];
+    else if (i + 1 < argv.length) set(body, argv[++i]);
     else fail('usage', `--${body} needs a value.`);
   }
   return parsed;
@@ -144,7 +172,8 @@ export const commands = {
       data,
       render() {
         line(true, `Brain created at ${data.dir}`);
-        console.log(`\n${mark.next()} cd ${path.relative(process.cwd(), data.dir) || '.'}`);
+        const rel = path.relative(process.cwd(), data.dir) || '.';
+        console.log(`\n${mark.next()} cd ${rel.startsWith(`..${path.sep}..`) ? data.dir : rel}`);
         console.log(`${mark.next()} Open your agent there and run ${color.bold('/setup-gluely')}`);
       },
     };
@@ -450,8 +479,8 @@ export const commands = {
     const ws = requireWorkspace();
     const sub = args._[0];
     if (sub === 'add') {
-      const { kind, area, text, why, before, after, scope, play, by, from } = args.flags;
-      const data = addEntry(ws, { kind, area, text, why, before, after, scope, play, by, source: from || 'human' });
+      const { kind, area, text, why, before, after, scope, play, by, from, on } = args.flags;
+      const data = addEntry(ws, { kind, area, text, why, before, after, scope, play, by, on, source: from || 'human' });
       return { data, render: () => line(true, `Kept as ${data.id}`) };
     }
     if (sub === 'promote') {
@@ -592,6 +621,8 @@ export const commands = {
   },
 };
 
+Object.assign(commands, labCommands);
+
 async function startCommand(ws, args) {
   const humans = interactive() && !args.flags.json;
   if (!args._[1] && !humans) fail('usage', 'Usage: gluely plays start <playbook> [--as id]', 'Run gluely playbooks --json to see them.');
@@ -636,7 +667,9 @@ function renderHome(state) {
     color.dim(`context ${state.context_version}`),
     '',
     `${label('Stack')}${ready.length ? ready.join(', ') : 'no tools named yet'}`,
+    `${label('Bets')}${state.lab.running} running, ${state.lab.won} won, ${state.lab.lost} lost, on ${state.lab.segments} segments and ${state.lab.channels} channels`,
     `${label('Plays')}${count('active')} active, ${count('draft')} draft`,
+    `${label('Logged')}${state.lab.talks} talks, ${state.lab.measurements} measurements, ${state.lab.revenue_rows} revenue rows`,
     `${label('Tests')}${d.passed}/${d.total} rules, ${r.correct}/${r.answered} agent answers correct`,
     `${label('Learned')}${state.learning.open} open, ${state.learning.promoted} promoted, ${state.learning.decisions} decisions`,
   ];
@@ -647,7 +680,7 @@ function renderHome(state) {
   console.log();
   printUpdate(state.install, '  ');
   if (!state.context.template) say(`${color.bold('With your agent')}  open claude or cursor in this folder, then type ${color.cyan('/gtm-mode')}`);
-  say(color.dim('More: gluely tools, gluely flow, gluely learn, gluely --help'));
+  say(color.dim('More: gluely scoreboard, gluely playbook build, gluely search, gluely --help'));
   console.log();
 }
 
@@ -687,7 +720,16 @@ export async function main(argv) {
     const [name, ...rest] = args._;
     args._ = rest;
     if (args.flags.version) { console.log(VERSION); return 0; }
-    if (args.flags.help) { console.log(HELP); return 0; }
+    if (args.flags.help) {
+      // gluely bets --help shows the lines about bets, and every flag its subcommands take.
+      const about = name ? HELP.split('\n').filter((l) => new RegExp(`^\\s+gluely ${name}\\b`).test(l)) : [];
+      const flags = name ? Object.entries(FLAGS).filter(([cmd]) => cmd.split(' ')[0] === name) : [];
+      if (!about.length && !flags.length) { console.log(HELP); return 0; }
+      console.log(about.map((l) => l.trim()).join('\n'));
+      if (flags.length) console.log(`\n${flags.map(([cmd, list]) => `gluely ${cmd}\n  ${list.map((k) => `--${k}`).join(' ')}`).join('\n')}`);
+      console.log('\nEvery command takes --json. Commands that write take --by <who>.');
+      return 0;
+    }
     if (name === 'studio') {
       const ws = args.flags.workspace ? path.resolve(args.flags.workspace) : requireWorkspace();
       const { url } = await startStudio(ws, { port: args.flags.port ? Number(args.flags.port) : 4600 });

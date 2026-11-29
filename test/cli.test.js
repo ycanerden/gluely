@@ -419,9 +419,9 @@ test('the next step puts a command on its own line, so nobody types the word run
   fillContext(ws);
   write(ws, 'tests/reply.yaml', '');
   const state = gluely(['--json'], ws).json;
-  assert.equal(state.next.command, 'gluely plays start');
+  assert.match(state.next.command, /^gluely segments add /);
   const { out } = gluely([], ws);
-  assert.match(out, /^ +\$ gluely plays start$/m);
+  assert.match(out, /^ +\$ gluely segments add .+$/m);
   assert.doesNotMatch(out, /Run gluely/);
   assert.match(out, /With your agent/);
 });

@@ -47,6 +47,7 @@ export function initWorkspace({ dir, company, domain, motion = 'mixed', market =
     market,
     date: new Date().toISOString().slice(0, 10),
   });
+  fs.mkdirSync(path.join(target, 'exports'), { recursive: true });
   if (!noSkills) installSkills(target);
 
   if (!noGit) {

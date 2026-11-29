@@ -1,0 +1,14 @@
+# Invented fixtures that need to look like a real address, used by the guard's tests
+# (personal mail domains, and a .co.uk company). Add a line only for made-up data.
+buyer@gmail.com
+fan@gmail.com
+nbuyer@gmail.com
+nfan@gmail.com
+j@gmail.com
+h@gmail.com
+f@gmail.com
+jane@acme.co.uk
+b@northwind.co.uk
+linkedin.com/in/jane
+linkedin.com/in/jane-doe-1234
+linkedin.com/in/known-person

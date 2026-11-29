@@ -1,0 +1,45 @@
+# The creative roulette. Each spin pairs a segment and a channel from your own brain with
+# one twist from this list. The twists are constraints, because a blank page produces the
+# same three ideas every time. Add your own in workspace.yaml under extensions.twists.
+twists:
+  - Do it by hand for ten people this week. No tool, no automation.
+  - Spend nothing. One hour, today.
+  - Do the opposite of what every competitor does here.
+  - Make it embarrassingly direct. Say the thing you would normally soften.
+  - Give something away that is useful even if they never buy.
+  - Use a channel nobody in your category touches.
+  - Put it on paper. Something physical arrives at a desk.
+  - Go where they already are when they are not working.
+  - Ask for help instead of selling. A real question you need answered.
+  - Make the smallest possible ask. Thirty seconds of their time.
+  - Make the largest possible ask. Go straight for the pilot.
+  - Borrow someone else's audience. Who already has their trust?
+  - Turn your best customer into the channel.
+  - Reach the person next to the buyer, not the buyer.
+  - Reach the user first and let them pull the buyer in.
+  - Show a number about them that they have never seen.
+  - Do it live, in public, where others can watch.
+  - Make it a ritual. Same day, same time, every week.
+  - Pick the worst moment on purpose, when nobody else is writing.
+  - Use the moment something just went wrong for them.
+  - Build a tiny free tool that does one step of your product.
+  - Write the comparison page your competitor hopes you never write.
+  - Charge for something you currently give away, and see who pays.
+  - Remove a step. What if they never had to book a call?
+  - Make them laugh. Humour that only this audience would get.
+  - Teach the thing, with no pitch at all, to twenty people.
+  - Call. An actual phone call.
+  - Do something for one account that could never scale.
+  - Run it for one city, one meetup or one community only.
+  - Start from people who said no. What changed since?
+  - Let the product send the message at the moment of value.
+  - Ask a customer to make the introduction, and write it for them.
+formats:
+  - a one-day test
+  - a one-week test
+  - ten hand-made attempts
+  - one page and a link
+  - a single message
+  - a small event
+  - a give-away
+  - a side-by-side demo

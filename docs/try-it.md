@@ -11,6 +11,8 @@ git clone https://github.com/ycanerden/gluely.git && cd gluely && npm install &&
 gluely --version
 ```
 
+Want to look before you build? `gluely demo ../kettlewick-demo` makes a made-up company with months of bets, talks and deals. Then `cd` into it and run `gluely scoreboard`, `gluely next` and `open playbook/PLAYBOOK.md`.
+
 ## 2. Make your brain (1 minute)
 
 Pick your market (`b2b`, `b2c` or `both`) and motion (`sales_led`, `product_led`, `founder_led`, `community_led` or `mixed`).
@@ -41,7 +43,18 @@ You should see the customer blocked and the draft fail on two banned phrases. Th
 
 Type `/setup-gluely` in Claude Code or Cursor, or ask any other agent to follow `.claude/skills/setup-gluely/SKILL.md`. It maps your stack, asks for read-only connections, reads a few real deals and challenges your ICP before it writes anything. Answer honestly. Disagreeing with it is part of the test.
 
-Then try one play on paper:
+Then place your first bet. Ask your agent for `/bet`, or do it by hand:
+
+```bash
+gluely segments add <id> --name "<who>" --who "<one sentence>"
+gluely channels add <id> --kind outbound --stage pipeline
+gluely bets plan --baseline 3% --target 10% --pace 30
+gluely bets new <id> --segment <s> --channel <c> --metric <name> --baseline 3% --target 10% --deadline <YYYY-MM-DD>
+```
+
+After every call, tell your agent to `/log-it`. At the end of the week run `gluely next` and `gluely playbook build`. [The lab](lab.md) explains all of it.
+
+Or try one play on paper:
 
 ```bash
 gluely plays start

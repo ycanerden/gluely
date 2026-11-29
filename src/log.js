@@ -7,7 +7,7 @@ import { fail } from './output.js';
 import { contextVersion } from './workspace.js';
 
 export const LOG_KINDS = ['decision', 'correction', 'input', 'result'];
-export const LOG_AREAS = ['voice', 'messaging', 'excuse', 'icp', 'persona', 'objection', 'play', 'tool', 'cost', 'reply', 'exclusion', 'other'];
+export const LOG_AREAS = ['voice', 'messaging', 'excuse', 'icp', 'persona', 'objection', 'play', 'tool', 'cost', 'reply', 'exclusion', 'bet', 'channel', 'segment', 'competitor', 'product', 'sales', 'pricing', 'positioning', 'revenue', 'other'];
 
 const HOMES = {
   voice: 'context/messaging/voice.md',
@@ -17,6 +17,11 @@ const HOMES = {
   persona: 'context/personas/',
   objection: 'context/objections/',
   exclusion: 'context/exclusions/',
+  channel: 'context/channels/',
+  segment: 'context/segments/',
+  competitor: 'context/competitors/',
+  positioning: 'context/positioning.md',
+  bet: 'bets/',
 };
 const PERSONAL = [
   [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/i, 'an email address'],
@@ -49,12 +54,14 @@ export function refuseNames(fields) {
 
 export const redact = (text) => PERSONAL.reduce((value, [pattern]) => value?.replace(new RegExp(pattern, 'gi'), '{redacted}'), text);
 
-export function addEntry(ws, { kind, area, text, why, before, after, scope, play, by, source = 'human' }) {
+export function addEntry(ws, { kind, area, text, why, before, after, scope, play, by, on, source = 'human' }) {
   if (!LOG_KINDS.includes(kind)) fail('bad_kind', `--kind must be one of ${LOG_KINDS.join(', ')}.`);
   if (!LOG_AREAS.includes(area)) fail('bad_area', `--area must be one of ${LOG_AREAS.join(', ')}.`);
   if (!text && !(before && after)) fail('usage', 'Pass --text, or both --before and --after.');
   refuseNames([text, why, before, after]);
-  const at = new Date().toISOString();
+  // --on back-dates a decision that was made before it was written down.
+  if (on !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(String(on)) || Number.isNaN(Date.parse(`${on}T12:00:00Z`)) || String(on) > new Date().toISOString().slice(0, 10))) fail('bad_date', '--on must be a past day like 2026-11-02: the day it was decided.');
+  const at = on ? `${on}T12:00:00.000Z` : new Date().toISOString();
   const id = `log-${crypto.createHash('sha256').update(`${at}|${text}|${before}|${crypto.randomUUID()}`).digest('hex').slice(0, 6)}`;
   return append(ws, {
     id, at, kind, area, text: text || `Changed "${before}" to "${after}"`,

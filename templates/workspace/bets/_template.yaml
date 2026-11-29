@@ -1,0 +1,30 @@
+# One bet is one experiment. Copy this with `gluely bets new <id>`, then start it with
+# `gluely bets start <id>`. Starting fixes the design, so the data can't move the goalposts.
+id: bet-id
+status: draft            # draft, running, paused, won, lost or inconclusive
+wild: false              # true for a roulette bet: small, cheap and allowed to be stupid
+hypothesis: >
+  We believe <who> will <do what> when we <do what, where>, because <why>.
+segment: segment-id      # a file in context/segments/
+persona: persona-id      # optional, a file in context/personas/
+channel: channel-id      # a file in context/channels/
+stage: pipeline          # awareness, acquisition, activation, pipeline, revenue, retention or referral
+metric:
+  name: positive_reply_rate
+  type: rate             # rate is hits out of tries. count is hits per period
+  hit: positive reply    # what one success is
+  per: message           # rate: what one try is. count: the period, such as week
+direction: up            # down when lower is better, such as churn
+baseline:
+  value: 0.03            # your own number, never an industry benchmark
+  source: a guess, until measured
+  # hits: 6              # or the measurement itself: 6 hits in 200 tries
+  # n: 200
+target: 0.08             # the number that would make you double down
+min_sample: 100          # tries before any verdict counts. gluely bets plan works it out
+deadline: 2026-12-31     # a bet that can't end is not a bet
+budget: 0
+how:
+  kind: manual           # manual, play or automation
+  steps: []              # the manual way, written down
+owner:

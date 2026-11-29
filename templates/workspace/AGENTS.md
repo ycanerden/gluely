@@ -3,6 +3,16 @@
 This private repo is the memory of {{company}}'s go-to-market. You are the reasoning. The `gluely` CLI keeps the rules.
 
 - Start with `gluely doctor --json`, then use `/gtm-mode`. New brain? Use `/setup-gluely` first.
+- Find before you ask or write: `gluely search "<words>" --json` searches context, bets and every ledger. `gluely map --json` shows where everything lives. `playbook/PLAYBOOK.md` is what works today.
+- GTM here is run as experiments. A belief becomes a bet (`/bet`): one segment, one channel, one number, the company's own baseline, a target and a deadline. Never call something a winner yourself: `gluely bets judge <id> --json` does the arithmetic, and a person closes the bet.
+- Log everything the day it happens, because the playbook is built from the logs:
+  - a conversation with a customer, user, prospect, sales or product: `gluely talk add`
+  - what a bet measured: `gluely bets measure <id> --n <tries> --hits <n>`
+  - a deal that entered the pipeline, was won or lost, grew or churned: `gluely revenue add --type <pipeline|won|lost|expansion|contraction|churn>`
+  - something a competitor did: `gluely competitors saw <id>`
+  - a decision and why: `gluely log add --kind decision`
+- `gluely next --json` says what needs doing this week. `gluely <command> --help` lists every flag a command takes, and an unknown flag is refused, never ignored.
+- Ledgers are never edited. A wrong row is corrected with `gluely retract <id> --why "<what was wrong>"`, then a new row.
 - No slash commands in your agent (Grok, Codex, others)? Each skill is plain markdown: read `.claude/skills/<name>/SKILL.md`, for example `.claude/skills/setup-gluely/SKILL.md`, and follow it step by step.
 - Add `--json` to every `gluely` command.
 - Never send a message to a real person or upload a list to a sending tool without asking first. A Gluely run only sends after a person approves the rows, in a terminal, and you never send on your own.

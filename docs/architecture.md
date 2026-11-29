@@ -2,6 +2,8 @@
 
 Status: draft for discussion. Each part says whether it **works**, is **partial**, or is **proposed**.
 
+> Version 0.2 added [the lab](lab.md): bets, ledgers for talks, revenue and competitor sightings, the roulette, the scoreboard and the generated playbook. It builds several things this page still lists as proposed: a verdict when an experiment closes, the history of what was tried, one row per event, and the nouns `segment`, `channel`, `competitor` and `bet`. Read lab.md for how they work today.
+
 Gluely is to GTM what dbt is to data. dbt stores no data and runs no compute, but it gives every company's messy, custom data work one project shape, one vocabulary and tests. Gluely stores your GTM memory in your own repo, holds the rules, and makes every play a test you can learn from. Your agent does the thinking, and your tools do the work.
 
 ## The whole thing on one page

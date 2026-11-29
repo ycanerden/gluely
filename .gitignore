@@ -2,3 +2,15 @@ node_modules/
 .DS_Store
 *.log
 /workspace/
+# Company data never lives in this repo. A workspace is its own private repo, somewhere else.
+/workspaces/
+/learning/
+/bets/
+/exports/
+/runs/
+/playbook/
+.env
+.env.*
+!.env.example
+*.jsonl
+*.ndjson
