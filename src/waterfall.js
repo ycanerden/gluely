@@ -6,6 +6,7 @@ import path from 'node:path';
 import { loadPrices } from './cost.js';
 import { loadLibrary, toolsForJob } from './library.js';
 import { addEntry } from './log.js';
+import { appendRow } from './once.js';
 import { fail } from './output.js';
 import { layerForJob } from './stack.js';
 import { contextVersion, loadConfig } from './workspace.js';
@@ -42,8 +43,7 @@ export function recordTest(ws, tool, { job, tried, right, wrong = 0, unprovable 
   if (!entry.tried) fail('bad_number', '--tried must be more than zero.');
   if (entry.right + entry.wrong + entry.unprovable > entry.tried) fail('bad_number', 'right, wrong and unprovable add up to more than --tried.');
   Object.assign(entry, { by: by || 'human', context_version: contextVersion(ws).version });
-  fs.mkdirSync(path.dirname(file(ws)), { recursive: true });
-  fs.appendFileSync(file(ws), `${JSON.stringify(entry)}\n`);
+  appendRow(file(ws), entry);
   addEntry(ws, { kind: 'result', area: 'tool', source: 'gluely', by: entry.by, text: `${tool} for ${job}: ${entry.right} right, ${entry.wrong} wrong, ${entry.unprovable} unprovable, of ${entry.tried}` });
   return { recorded: entry, ...planWaterfall(ws, job, {}) };
 }

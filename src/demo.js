@@ -96,7 +96,7 @@ Hot is 70 or more. Warm is 50 to 69. Ignore is below 50.`));
     spec.registered.on = ago(started);
     fs.writeFileSync(file, YAML.stringify(spec, { lineWidth: 100 }));
     for (const [days, n, hits, extra = {}] of measures) measureBet(ws, id, { n, hits, on: ago(days), by: BY, ...extra });
-    if (close) closeBet(ws, id, { ...close, by: BY });
+    if (close) closeBet(ws, id, { ...close, by: BY, person: true });
   };
 
   place('technician-referrals-indie', {

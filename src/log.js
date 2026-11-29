@@ -3,6 +3,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { appendRow } from './once.js';
 import { fail } from './output.js';
 import { contextVersion } from './workspace.js';
 
@@ -31,11 +32,7 @@ const FILLER = new Set(['about', 'after', 'again', 'also', 'been', 'from', 'have
 
 const logFile = (ws) => path.join(ws, 'learning', 'log.jsonl');
 
-function append(ws, entry) {
-  fs.mkdirSync(path.dirname(logFile(ws)), { recursive: true });
-  fs.appendFileSync(logFile(ws), `${JSON.stringify(entry)}\n`);
-  return entry;
-}
+const append = (ws, entry) => appendRow(logFile(ws), entry);
 
 function readEvents(ws) {
   if (!fs.existsSync(logFile(ws))) return [];

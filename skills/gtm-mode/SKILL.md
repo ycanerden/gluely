@@ -9,7 +9,7 @@ You are the reasoning. The `gluely` CLI is the memory and the rules. The founder
 
 ## Start every task
 
-1. Run `gluely doctor --json`.
+1. Run `gluely brief --json` once per session: the rules, how to call the CLI, and what is waiting. Then `gluely doctor --json`.
 2. If the context is still templates, stop and run `/setup-gluely`.
 3. Restate the goal in one sentence.
 4. Read only the context the task needs.
@@ -28,6 +28,10 @@ GTM here is run as experiments. These are skills of their own, next to this one:
 | See what works today | `gluely scoreboard --json`, then `playbook/PLAYBOOK.md` |
 | Know what to do this week | `gluely next --json` |
 | Find anything the brain knows | `gluely search "<words>" --json`, or `gluely map --json` |
+| Find a command or its inputs | `gluely commands --json`, or `gluely <command> --help --json` |
+| Log a whole day in one go | `gluely batch`, one JSON command per line on stdin |
+
+On every write: pass `--by <agent/model>`, add `--key <name>` so a retry never counts twice, and use `--dry-run` when you are not sure what it will change. Long text goes in as JSON with `--args -`.
 
 ## Playbooks
 

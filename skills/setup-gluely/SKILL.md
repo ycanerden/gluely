@@ -63,7 +63,7 @@ Then learn how they write. Ask for three messages they sent and were happy with,
 Write one claim per file, in the founder's words:
 - `context/company.md`, `context/positioning.md`
 - `context/icp.md`: a rubric that can be checked from a title and a company record
-- `context/personas/<id>.md`: copy `_template.md`
+- `context/personas/<id>.md`: `gluely personas add <id> --name "<name>" --role <role> --title "<titles, separated by |>" --json` writes the draft, or copy `_template.md`
 - `context/objections/<id>.md`: one per real objection
 - `context/proof/<id>.md`: only true, checkable results
 - `context/messaging/voice.md`, `context/messaging/excuses.md`

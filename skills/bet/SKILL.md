@@ -78,4 +78,6 @@ gluely bets close <id> --verdict <won|lost|inconclusive> --why "<what we learned
   --surprise "<what nobody expected>" --next "<what we do now>" --json
 ```
 
+If the founder wants to call it won while `gluely bets judge` does not say `winning` or `small_win`, the command exits 3. Don't work around it: give them the command to run in their own terminal, because overruling the numbers is theirs to do, and the playbook will say it was closed against the numbers.
+
 Then run `gluely playbook build --json`. A won bet should become a play or an automation, and the claim it proved should be proposed as a context change. A lost bet stays in the playbook so nobody retries it blind.

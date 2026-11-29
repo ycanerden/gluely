@@ -158,15 +158,36 @@ Phase 0 of 5, the brain pack, plus the lab.
 | Phase | Adds | Status |
 |---|---|---|
 | 0 | Stack map, onboarding, context, guided plays, tool library, cost checks, decision log, skills, brain tests, customer-data guard, play results, MCP server | Working |
-| 0.2 | The lab: segments, channels, competitors, bets and their arithmetic, talks, revenue, sightings, roulette, automations inventory, scoreboard, generated playbook, search, import and export | Working |
+| 0.2 | The lab: segments, channels, competitors, bets and their arithmetic, talks, revenue, sightings, roulette, automations inventory, scoreboard, generated playbook, search, import and export. An agent-first CLI: a command catalog, strict inputs, JSON in, dry runs, retry keys and batches | Working |
 | 1 | The ledger on any store: Person 360 and Account 360 with buying committees, freshness on every enrichment, content, imports | Next |
 | 2 | Work queue, excuses linked to signals, opt-outs | Planned |
 | 3 | Conversations, BDR drafts, reply-to-demo rate | Planned |
 | 4 | CRM, transcripts, won and lost, the full loop | Planned |
 
+## Built for agents, CLI first
+
+An agent needs nothing but a shell. The CLI describes itself, so there is no manual to load first:
+
+```bash
+gluely brief               # the rules, how to call Gluely, where things stand, what is waiting
+gluely commands --json     # every command with its inputs, as data
+gluely next --json         # what needs doing now, and who each item waits on: the agent or a person
+```
+
+- **One shape out.** `--json` (or `GLUELY_JSON=1`) prints one JSON value. A failure is `{"ok": false, "error": {...}}` with a stable code, the nearest real flag, and how to call the command.
+- **Exit codes that mean something.** 0 done, 1 the answer is no, 2 fix the call, 3 only a person may do this.
+- **Strict in.** Unknown flags and subcommands are refused, never dropped, and every missing input is named at once.
+- **JSON in.** `--args '{...}'`, `--args @file.json` or `--args -` for stdin, so long text never fights the shell.
+- **Try before you write.** `--dry-run` on any write runs it on a copy and says which files would change.
+- **Safe to retry.** `--key <name>` makes a write land once, however often it is sent.
+- **A day at once.** `gluely batch` runs many commands from stdin, all of them or none.
+- **Approvals stay with people.** `gluely cost approve` and `gluely runs approve` can't be run by an agent, in any mode.
+
+[docs/agents.md](docs/agents.md) has the whole contract.
+
 ## Use it from any agent (MCP)
 
-`gluely mcp` serves every command as an MCP tool over stdio, with the same checks as the CLI. There is no tool for approving spend: only a person can run `gluely cost approve`.
+`gluely mcp` serves the same commands as MCP tools over stdio, with the same checks as the CLI, for hosts that prefer tools to a shell. The tools are generated from the CLI's own catalog, so they can't do anything the CLI can't. There is no tool for approving spend: only a person can run `gluely cost approve`.
 
 A new workspace already has `.mcp.json` (Claude Code) and `.cursor/mcp.json` (Cursor), so opening your agent in the workspace is enough. Anywhere else, point it at your brain:
 

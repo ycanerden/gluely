@@ -3,12 +3,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { listAutomations, newAutomation } from './automations.js';
+import { CATALOG } from './catalog.js';
 import { closeBet, judgeBet, listBets, measureBet, newBet, pauseBet, planBet, reopenBet, setBet, startBet } from './bets.js';
 import { seedDemo } from './demo.js';
 import { addIdea, dropIdea, listIdeas, promoteIdea, rouletteStatus, spin } from './ideas.js';
 import { exportAll, retract } from './ledger.js';
-import { addChannel, addCompetitor, addSegment, competitorReport, listChannels, sawCompetitor, setPersonaRole, whoIsWho } from './market.js';
+import { addChannel, addCompetitor, addPersona, addSegment, competitorReport, listChannels, sawCompetitor, setPersonaRole, whoIsWho } from './market.js';
 import { color, fail, mark, printIssues } from './output.js';
+import { interactive } from './ui.js';
 import { writePlaybook } from './playbook.js';
 import { addRevenue, revenueReport } from './revenue.js';
 import { importRows } from './import.js';
@@ -24,25 +26,8 @@ const shown = (j) => (j.rate === null ? 'no data' : j.metric.type === 'count' ? 
 const base = (j) => (j.baseline.value === null ? 'none' : j.metric.type === 'count' ? Number(j.baseline.value.toFixed(2)) : pct(j.baseline.value));
 
 // A flag nobody reads is a mistake waiting to be believed, so unknown ones are refused.
-const BET_FLAGS = ['hypothesis', 'segment', 'persona', 'channel', 'stage', 'metric', 'type', 'hit', 'per', 'direction', 'baseline', 'baseline-hits', 'baseline-n', 'baseline-source', 'target', 'min-sample', 'deadline', 'budget', 'how', 'owner', 'wild'];
-export const FLAGS = {
-  'bets plan': ['type', 'baseline', 'target', 'pace', 'direction'],
-  'bets new': [...BET_FLAGS, 'play', 'automation', 'from-play', 'idea'],
-  'bets set': BET_FLAGS,
-  'bets start': ['started'],
-  'bets measure': ['n', 'hits', 'spent', 'value', 'on', 'arm', 'note'],
-  'bets close': ['verdict', 'why', 'next', 'surprise', 'claims'],
-  'bets reopen': ['why'],
-  'segments add': ['name', 'who', 'why', 'recognise', 'size', 'buyer', 'user', 'influencer', 'evidence'],
-  'channels add': ['name', 'kind', 'stage', 'owner', 'cost', 'how'],
-  'competitors add': ['name', 'domain', 'type', 'segments', 'sells', 'wins', 'loses', 'pricing'],
-  'competitors saw': ['what', 'text', 'source', 'on'],
-  'talk add': ['with', 'summary', 'account', 'role', 'persona', 'segment', 'channel', 'bet', 'play', 'source', 'on', 'pain', 'objection', 'request', 'praise', 'quote', 'competitor', 'decision', 'next'],
-  'revenue add': ['type', 'account', 'amount', 'period', 'customers', 'segment', 'channel', 'bet', 'play', 'persona', 'competitor', 'why', 'on'],
-  'ideas add': ['text', 'spin', 'slot', 'segment', 'channel', 'impact', 'confidence', 'effort'],
-  'ideas promote': ['as', ...BET_FLAGS],
-  'automations new': ['kind', 'what', 'trigger', 'owner', 'where', 'steps', 'bet', 'play', 'channel'],
-};
+// The catalog says which flags each command takes.
+export const FLAGS = Object.fromEntries(CATALOG.map((entry) => [entry.cli, Object.keys(entry.flags)]));
 function allow(flags, command) {
   const known = FLAGS[command];
   const unknown = Object.keys(flags).filter((k) => !known.includes(k) && !['json', 'by'].includes(k));
@@ -96,13 +81,18 @@ export const labCommands = {
       const data = measureBet(ws, id, f);
       return { data, render() { line(true, `Added ${data.added.hits} of ${data.added.n} to ${id} on ${data.added.on}`); renderJudged(data); } };
     }
+    if ((sub === 'judge' || sub === 'show') && !id) {
+      // No bet named: every bet that is running, so one call covers the week.
+      const running = listBets(ws, {}).bets.filter((b) => ['running', 'paused'].includes(b.status)).map((b) => judgeBet(ws, b.id));
+      return { data: { bets: running, note: 'Every running or paused bet. Name one to see only that.' }, render() { if (!running.length) console.log(color.dim('No bet is running.')); for (const j of running) { renderJudged(j); console.log(); } } };
+    }
     if (sub === 'judge' || sub === 'show') {
       const data = judgeBet(ws, id);
       return { data, render: () => renderJudged(data) };
     }
     if (sub === 'close') {
       allow(f, 'bets close');
-      const data = closeBet(ws, id, { verdict: f.verdict, why: f.why, next: f.next, surprise: f.surprise, claims: f.claims, by: f.by });
+      const data = closeBet(ws, id, { verdict: f.verdict, why: f.why, next: f.next, surprise: f.surprise, claims: f.claims, by: f.by, person: interactive() && !f.json });
       return { data, render() { line(true, `${data.bet} closed as ${data.status}`); warn(data.warnings); console.log(`${mark.next()} ${data.next}`); } };
     }
     if (sub === 'reopen') {
@@ -135,7 +125,7 @@ export const labCommands = {
       render() {
         console.log(color.bold('This week') + color.dim(`   ${data.items.length} things, most urgent first`));
         if (!data.items.length) console.log(color.dim('  Nothing is waiting. Place a bet or log a talk.'));
-        for (const item of data.items) { console.log(`  ${item.urgency <= 1 ? mark.bad() : item.urgency <= 2 ? mark.warn() : mark.next()} ${item.what}`); console.log(color.dim(`      $ ${item.command}`)); }
+        for (const item of data.items) { console.log(`  ${item.urgency <= 1 ? mark.bad() : item.urgency <= 2 ? mark.warn() : mark.next()} ${item.what} ${color.dim(`(waits on ${item.who === 'both' ? 'you both' : item.who === 'agent' ? 'the agent' : 'a person'})`)}`); console.log(color.dim(`      $ ${item.command}`)); }
       },
     };
   },
@@ -155,7 +145,7 @@ export const labCommands = {
     if (args._[0] === 'add') {
       allow(args.flags, 'segments add');
       const data = addSegment(ws, args._[1], args.flags);
-      return { data, render: () => line(true, `Segment written to ${data.file} as a draft. Fill it in, then a person confirms it.`) };
+      return { data, render() { line(true, `Segment written to ${data.file} as a draft. Fill it in, then a person confirms it.`); warn(data.warnings); } };
     }
     if (args._[0]) fail('usage', 'Usage: gluely segments | gluely segments add <id> --name "<name>" --who "<one sentence>" [--buyer <persona>] [--user <persona>] [--influencer <persona>] [--size n]');
     const data = whoIsWho(ws);
@@ -175,7 +165,12 @@ export const labCommands = {
       const data = setPersonaRole(ws, args._[1], args._[2]);
       return { data, render: () => line(true, `${data.id} is a ${data.role}`) };
     }
-    if (args._[0]) fail('usage', 'Usage: gluely personas | gluely personas role <id> <buyer|user|champion|influencer|blocker>');
+    if (args._[0] === 'add') {
+      allow(args.flags, 'personas add');
+      const data = addPersona(ws, args._[1], args.flags);
+      return { data, render: () => line(true, `Persona written to ${data.file} as a draft. Fill it in, then a person confirms it.`) };
+    }
+    if (args._[0]) fail('usage', 'Usage: gluely personas | gluely personas add <id> --name "<name>" --role <role> | gluely personas role <id> <buyer|user|champion|influencer|blocker>');
     const data = whoIsWho(ws);
     return { data: { personas: data.personas, by_role: data.by_role }, render() { for (const p of data.personas) console.log(`${p.id.padEnd(24)} ${color.dim(p.role || 'no role yet')}`); } };
   },

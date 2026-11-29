@@ -9,6 +9,7 @@ import YAML from 'yaml';
 import { append, asList, read, readDay, readNumber, readShare, today } from './ledger.js';
 import { addEntry, refuseNames } from './log.js';
 import { idsOf } from './market.js';
+import { request } from './once.js';
 import { fail } from './output.js';
 import { loadPlays } from './plays.js';
 import { readResults } from './results.js';
@@ -267,7 +268,7 @@ export function startBet(ws, id, { by, started } = {}) {
   if (BET_VERDICTS.includes(spec.status)) fail('closed', `${id} is closed as ${spec.status}. Place a new bet instead of reopening an answered one.`, `gluely bets new ${id}-2`);
   const issues = validateBet({ file: `bets/${id}.yaml`, spec }, betContext(ws), true);
   const errors = issues.filter((i) => i.level === 'error');
-  if (errors.length) fail('not_ready', `${id} can't start yet: ${errors.map((e) => e.message).join('; ')}.`, `Fix bets/${id}.yaml, then run gluely bets start ${id} again.`);
+  if (errors.length) fail('not_ready', `${id} can't start yet: ${errors.map((e) => e.message).join('; ')}.`, `Fill what is missing with gluely bets set ${id} --<field> <value> (gluely bets set --help lists the fields), then run gluely bets start ${id} again.`);
   spec.status = 'running';
   // --started back-dates a bet that already ran, so history written down later lands on the right days.
   spec.started = started ? readDay(started, { flag: 'started' }) : spec.started || today();
@@ -309,7 +310,9 @@ export function measureBet(ws, id, flags = {}) {
     ...(flags.note ? { note: String(flags.note) } : {}),
   }, { by: flags.by, check: [flags.note] });
   const judged = judgeBet(ws, id);
-  return { added: entry, ...judged, warnings: [...warnings, ...judged.warnings] };
+  // A retry under the same --key wrote nothing, so there is no second batch to warn about.
+  const again = request.duplicates.some((d) => d.id === entry.id);
+  return { added: entry, ...judged, warnings: [...(again ? warnings.filter((w) => !/counts twice/.test(w)) : warnings), ...judged.warnings] };
 }
 
 // How many times the data could have been judged: one look per day of results from the day
@@ -463,7 +466,7 @@ export function judgeBet(ws, id, now = Date.now()) {
   };
 }
 
-export function closeBet(ws, id, { verdict, why, next, surprise, claims, by } = {}) {
+export function closeBet(ws, id, { verdict, why, next, surprise, claims, by, person = false } = {}) {
   const spec = readBet(ws, id);
   if (!BET_VERDICTS.includes(verdict)) fail('usage', `Usage: gluely bets close ${id} --verdict <${BET_VERDICTS.join('|')}> --why "<what you learned>" [--next "<what you do now>"]`);
   if (!why) fail('usage', 'A closed bet needs --why: the lesson is the whole point, and a verdict with no reason teaches the next person nothing.');
@@ -472,6 +475,12 @@ export function closeBet(ws, id, { verdict, why, next, surprise, claims, by } = 
   refuseNames([why, next, surprise]);
   const judged = judgeBet(ws, id);
   const agrees = { won: ['winning', 'small_win'], lost: ['losing', 'missing_target', 'small_win'], inconclusive: ['inconclusive', 'keep_going', 'too_early', 'no_data', 'no_baseline'] }[verdict].includes(judged.verdict);
+  // An agent may record a verdict the arithmetic supports, or a loss, or "we can't tell".
+  // A win the numbers don't show goes into the playbook as something that works, so only a
+  // person can call it, where an agent can't: in a terminal.
+  if (verdict === 'won' && !agrees && !person) {
+    fail('needs_a_person', `${id} can't be closed as won from here: the numbers say ${judged.verdict.replace(/_/g, ' ')}.`, `A person can overrule the numbers, in a terminal: gluely bets close ${id} --verdict won --why "<their reason>". Or close it as inconclusive, or keep measuring.`);
+  }
   const warnings = [];
   if (!agrees) warnings.push(`You closed it as ${verdict}, while the numbers say ${judged.verdict.replace(/_/g, ' ')}. That is your call to make, and it is recorded as a call made against the numbers.`);
   spec.status = verdict;

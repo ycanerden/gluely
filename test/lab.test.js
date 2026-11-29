@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import YAML from 'yaml';
+import { closeBet } from '../src/bets.js';
 import { barFor, compare, sampleSize } from '../src/stats.js';
 import { commit, fillContext, gluely, makeWorkspace, ROOT, tempDir } from './helpers.js';
 
@@ -15,7 +16,9 @@ const ok = (args, ws) => {
 };
 const bad = (args, ws) => {
   const r = gluely([...args, '--json'], ws);
-  assert.equal(r.code, 1, `${args.join(' ')} should fail\n${r.out}`);
+  assert.ok(r.json?.error, `${args.join(' ')} should fail\n${r.out}`);
+  // The exit code and error.fix say the same thing: 2 fix the call, 3 ask a person, 1 the answer is no.
+  assert.equal(r.code, { call: 2, person: 3, state: 1 }[r.json.error.fix], `${args.join(' ')}\n${r.out}`);
   return r.json.error;
 };
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
@@ -126,14 +129,19 @@ test('a bet goes from draft to a verdict, and only a started design can be measu
   assert.ok(ok(['log', '--area', 'bet'], ws).entries.some((e) => /Closed bet clinic-email as won/.test(e.text)));
 });
 
-test('a verdict against the numbers is allowed, and remembered as one', () => {
+test('a win against the numbers is a person\'s call, and remembered as one', () => {
   const ws = lab();
   ok(['bets', 'new', 'hopeful', ...BET, '--baseline-hits', '6', '--baseline-n', '200', '--target', '8%', '--deadline', daysAhead(20), '--min-sample', '100'], ws);
   ok(['bets', 'start', 'hopeful'], ws);
   const judged = ok(['bets', 'measure', 'hopeful', '--n', '180', '--hits', '3', '--on', daysAgo(2)], ws);
   assert.equal(judged.verdict, 'missing_target');
   assert.equal(judged.baseline.measured, true);
-  const closed = ok(['bets', 'close', 'hopeful', '--verdict', 'won', '--why', 'We like it anyway'], ws);
+  // An agent can't put a win in the playbook that the numbers don't show. It exits 3: a person's call.
+  const refused = bad(['bets', 'close', 'hopeful', '--verdict', 'won', '--why', 'We like it anyway'], ws);
+  assert.deepEqual([refused.code, refused.fix], ['needs_a_person', 'person']);
+  assert.equal(ok(['bets', 'judge', 'hopeful'], ws).status, 'running');
+  // A person, in a terminal, can. It is kept, and marked for good.
+  const closed = closeBet(ws, 'hopeful', { verdict: 'won', why: 'We like it anyway', person: true });
   assert.match(closed.warnings[0], /against the numbers/);
   assert.equal(closed.verdict.against_the_numbers, true);
 });
@@ -366,7 +374,7 @@ test('mistakes are refused instead of believed', () => {
   assert.equal(ok(['bets', 'measure', 'careful', '--n', '10', '--hits', '0', '--on', daysAgo(15)], ws).measured.hits, 0);
   assert.equal(bad(['bets', 'set', 'careful', '--target', '20%'], ws).code, 'design_fixed');
   assert.equal(bad(['talk', 'add', '--with', 'customer', '--summary', 'x', '--tool', 'y'], ws).code, 'unknown_flag');
-  assert.match(gluely(['bets', '--help'], ws).out, /gluely bets measure\n\s+--n --hits/);
+  assert.match(gluely(['bets', '--help'], ws).out, /gluely bets measure <bet> --n <n> --hits <n>/);
 });
 
 test('a draft can be changed, and a closed bet reopened with its old verdict kept', () => {
@@ -442,7 +450,9 @@ test('a verdict cannot be manufactured from too little, from a zero baseline, or
   const late = ok(['bets', 'judge', 'tiny'], ws);
   assert.deepEqual([late.verdict, late.recommend], ['inconclusive', 'decide']);
   assert.match(late.why, /6 of the 30/);
-  assert.match(ok(['bets', 'close', 'tiny', '--verdict', 'won', '--why', 'It felt good'], ws).warnings[0], /against the numbers/);
+  // And nobody without a terminal can call that a win.
+  assert.equal(bad(['bets', 'close', 'tiny', '--verdict', 'won', '--why', 'It felt good'], ws).code, 'needs_a_person');
+  assert.equal(ok(['bets', 'close', 'tiny', '--verdict', 'inconclusive', '--why', 'Six tries is not an answer'], ws).status, 'inconclusive');
 
   // A baseline of zero is beaten by one hit, so the target is the bar.
   place('from-zero', ['--baseline', '0', '--baseline-source', 'never tried', '--target', '5%', '--min-sample', '100', '--deadline', daysAhead(20)]);

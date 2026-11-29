@@ -29,7 +29,7 @@ One brain per company. If you work for several companies or clients, make one br
 
 - **Claude Code:** run `claude` in the brain folder and approve the `gluely` MCP server when it asks.
 - **Cursor:** open the folder. The `gluely` MCP server is already in `.cursor/mcp.json`.
-- **Any other agent:** ask it to read `AGENTS.md`. Every command also works with `--json`.
+- **Any other agent:** ask it to run `gluely brief`. That one command gives it the rules, how to call Gluely, and what is waiting. It needs nothing but a shell: see [agents.md](agents.md).
 
 ## 4. Get your first result (5 minutes)
 

@@ -21,7 +21,7 @@ Read `../principle-log-the-day-it-happens/SKILL.md` and `../principle-prospect-t
 | A decision, and why | `gluely log add --kind decision --area <area> --text "..." --why "..."` |
 | A person corrected your writing | `gluely log add --kind correction --area voice --before "..." --after "..."` |
 
-Add `--json` and `--by <agent/model>` to each.
+Add `--json` and `--by <agent/model>` to each. Add `--key <name>` (for example the day and the account) so that sending it twice writes it once. Text with quotes in it is easiest as JSON on stdin: `echo '{"with": "customer", "summary": "..."}' | gluely talk add --args - --json`.
 
 ## Logging a talk
 
@@ -47,6 +47,7 @@ Internal talks count too: `--with sales`, `--with product`, `--with team`. A sal
 
 - A deal mentioned? Add the `gluely revenue add` row too, with the channel and the bet that produced it. A lost deal needs `--why`.
 - A competitor named with no file? `gluely competitors add <id> --name "<name>" --type <type>`.
+- Several things from one day? Put one JSON command per line and send them together: `gluely batch day.ndjson --key <day> --by <agent/model> --json`. Each line is `{"run": "talk add", "args": {...}}`. Nothing is written unless every line works, and `--dry-run` rehearses it.
 - A pile of history in a spreadsheet? `gluely import talks <file.csv> --json`, and the same for `revenue` and `measurements`. The columns are the flags without the dashes (`with`, `account`, `summary`, `objection`, `on`...), several values in one cell are separated by `|`, and one bad row imports nothing.
 - A decision made earlier? `gluely log add --kind decision ... --on <YYYY-MM-DD>`.
 - Something logged wrong? Never edit a ledger. `gluely retract <id> --why "<what was wrong>" --json`, then add the right row.

@@ -112,7 +112,7 @@ The verdicts:
 | `inconclusive` | the deadline passed, with too few tries or with data that can't tell | decide |
 | `keep_going` | none of the above yet | wait |
 
-No verdict comes from fewer than ten tries or four periods, whatever the formula or the bet file says. A passed deadline never turns a small sample into a result. If the design changed after the start, the suggestion drops to "decide". A person closes every bet. A person may close one against the numbers, and the scoreboard and the playbook then say exactly that.
+No verdict comes from fewer than ten tries or four periods, whatever the formula or the bet file says. A passed deadline never turns a small sample into a result. If the design changed after the start, the suggestion drops to "decide". A person closes every bet. An agent can record their verdict when the arithmetic supports it, or a loss, or "we can't tell". A win the numbers don't show can only be entered by a person in a terminal (the command exits 3 for an agent), and the scoreboard and the playbook then say it was closed against the numbers.
 
 What this arithmetic does not do: it assumes tries are independent and weeks are alike. A launch, a season or one viral post breaks that, and only a control arm guards against it.
 
@@ -194,4 +194,4 @@ Kettlewick doesn't exist. It sells maintenance scheduling to commercial kitchens
 - **Seasons.** A count per week assumes weeks are alike. A control arm is the only guard against a season.
 - **Attribution.** A deal is credited to one channel and one bet.
 - **The dashboard page** still shows play results only. Bets live in `gluely scoreboard` and the playbook.
-- **Outcomes arriving on their own.** A person or an agent still logs them.
+- **Outcomes arriving on their own.** A person or an agent still logs them. An agent can do that with the CLI alone: see [agents.md](agents.md).

@@ -42,7 +42,7 @@ export function resolveCompetitor(ws, name) {
 }
 
 function writeEntity(ws, kind, id, front, body) {
-  if (!id || !ID.test(id)) fail('usage', `A ${KINDS[kind].label} id uses lowercase letters, numbers and dashes, for example ${kind === 'channel' ? 'linkedin-dm' : kind === 'segment' ? 'seed-stage-saas' : 'rival-co'}.`);
+  if (!id || !ID.test(id)) fail('usage', `A ${KINDS[kind].label} id uses lowercase letters, numbers and dashes, for example ${kind === 'channel' ? 'linkedin-dm' : kind === 'segment' ? 'seed-stage-saas' : kind === 'persona' ? 'head-of-ops' : 'rival-co'}.`);
   const rel = `${KINDS[kind].dir}/${id}.md`;
   const full = path.join(ws, rel);
   if (fs.existsSync(full)) fail('exists', `${rel} already exists.`, 'Edit the file, or pick another id.');
@@ -69,7 +69,21 @@ export function addSegment(ws, id, { name, who, why, size, buyer, user, influenc
     line('Why they need it now', why, 'the pain, in their words'),
     line('How to recognise one', recognise, 'what you can check from a title and a company record'),
   ].join('\n')}\n`;
-  return writeEntity(ws, 'segment', id, front, body);
+  const known = new Set(idsOf(ws, 'persona'));
+  const strangers = [...new Set([front.buyer, ...front.users, ...front.influencers].filter((p) => p && !known.has(p)))];
+  return { ...writeEntity(ws, 'segment', id, front, body), warnings: strangers.map((p) => `It names persona "${p}", which has no file yet. Add it: gluely personas add ${p} --name "<name>" --role <${PERSONA_ROLES.join('|')}>`) };
+}
+
+export function addPersona(ws, id, { name, role, title, 'not-title': notTitle, owns, pains, triggers, needs } = {}) {
+  if (role !== undefined && !PERSONA_ROLES.includes(role)) fail('bad_role', `--role must be one of ${PERSONA_ROLES.join(', ')}.`);
+  const front = { id, status: 'draft', ...(role ? { role } : {}), titles_include: asList(title), titles_exclude: asList(notTitle), updated: today() };
+  const body = `# ${name || id}\n\n${[
+    line('Owns', owns, "what they're measured on"),
+    line('Pains, in their words', pains, 'short paraphrase'),
+    line('Triggers', triggers, 'what makes them act now'),
+    line('What they need from us', needs, 'the smallest useful next step'),
+  ].join('\n')}\n`;
+  return writeEntity(ws, 'persona', id, front, body);
 }
 
 export function addChannel(ws, id, { name, kind = 'other', stage = 'pipeline', owner, cost, how }) {

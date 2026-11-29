@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { refuseNames } from './log.js';
+import { appendRow } from './once.js';
 import { fail } from './output.js';
 import { contextVersion } from './workspace.js';
 
@@ -32,7 +33,7 @@ export function readDay(value, { flag = 'on', future = false, now = Date.now() }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(parsed) || new Date(parsed).toISOString().slice(0, 10) !== day) {
     fail('bad_date', `--${flag} must be a day like 2026-11-02.`);
   }
-  if (!future && day > today(now)) fail('bad_date', `--${flag} ${day} is in the future. The ledgers hold what already happened.`);
+  if (!future && day > today(now)) fail('bad_date', `--${flag} ${day} is in the future. The ledgers hold what already happened.`, `Today is ${today(now)}. Gluely keeps days in UTC.`);
   return day;
 }
 
@@ -67,9 +68,8 @@ export function append(ws, name, entry, { by, check = [] } = {}) {
     by: by || entry.by || 'human',
     context_version: contextVersion(ws).version,
   };
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.appendFileSync(full, `${JSON.stringify(stamped)}\n`);
-  return stamped;
+  // A write named with --key lands once, however often it is retried.
+  return appendRow(full, stamped);
 }
 
 // Ledgers are never edited. A wrong row is retracted by a new row that points at it, so

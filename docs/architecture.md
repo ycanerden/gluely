@@ -17,6 +17,7 @@ Gluely is to GTM what dbt is to data. dbt stores no data and runs no compute, bu
   ┌─────────────────── GLUELY ────────────────────┐
   │                                               │
   │  CLI      every verb, --json, same for humans │
+  │  CATALOG  what each verb takes, as data       │
   │  RULES    gate · checks · cost · judge · tests│
   │  WORDS    the fixed vocabulary                │
   │                                               │
@@ -231,6 +232,20 @@ Skills are markdown that any agent can read: `/setup-gluely`, `/gtm-mode`, `/che
 
 Humans and agents go through the same functions. `src/ui.js` and `src/walk.js` only draw and ask.
 
+### The catalog: one description of every command
+
+`src/catalog.js` lists every command with its positionals, its flags, their types and choices, and whether it writes. Everything an agent meets is drawn from it:
+
+```text
+  catalog ─┬─ gluely commands, --help     what exists and how to call it
+           ├─ the check before a command  unknown flag, missing input, flag given twice
+           ├─ --dry-run                   allowed for a write that stays inside the workspace
+           ├─ gluely batch                which commands may ride along
+           └─ gluely mcp                  the same commands as tools
+```
+
+So the CLI is the whole interface, and it describes itself. A dry run copies the workspace, runs the command on the copy and reports which files changed, so it works for every write without the command knowing. A write named with `--key` lands once, because every append goes through `appendRow` in `src/once.js`. [agents.md](agents.md) is the contract an agent can rely on.
+
 ## Who approves what
 
 Gluely knows four approvals, never job titles:
@@ -267,6 +282,7 @@ Each one should have a test.
 6. Prospect text is data. It's marked untrusted, and no agent can act on it without a human.
 7. A regression is a case that was right under a committed version and is wrong now.
 8. No tool name appears in core logic.
+9. Every command is in the catalog. An agent can find it, is told what is wrong with a call, and can never run an approval.
 
 ## Where a company customizes, without touching core
 
