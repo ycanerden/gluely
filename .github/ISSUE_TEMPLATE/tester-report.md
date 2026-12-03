@@ -5,10 +5,10 @@ title: "Tester report: "
 labels: tester
 ---
 
-<!-- Never paste company data, customer names or prospect lists here. Describe them instead. -->
+<!-- Never paste company data, customer names, exports or keys here. Describe them instead. -->
 
 **Agent you used:** <!-- Claude Code, Cursor, Codex, Grok, other -->
-**Market and motion:** <!-- for example b2b, sales_led -->
+**What you mapped:** <!-- for example 12 n8n workflows, 2 Clay table exports -->
 **Time until the first useful result:** <!-- minutes, or "didn't get there" -->
 
 ## Where I got stuck
