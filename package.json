@@ -1,12 +1,11 @@
 {
   "name": "gluely",
-  "version": "0.0.1",
-  "description": "Open-source GTM architecture for any market and motion. Your agent does the thinking; Gluely keeps the memory, the rules and the learning loop.",
+  "version": "0.1.0",
+  "description": "Gluely reads the go-to-market stack you already run, tells you where it is broken, and learns from every verdict you give it.",
   "type": "module",
   "bin": { "gluely": "bin/gluely.js" },
-  "files": ["bin", "src", "site/fonts", "skills", "library", "templates", "docs", ".claude-plugin", ".cursor-plugin", "README.md", "AGENTS.md", "LICENSE"],
+  "files": ["bin", "src", "README.md", "AGENTS.md", "LICENSE"],
   "engines": { "node": ">=22" },
   "scripts": { "test": "node --test \"test/*.test.js\"" },
-  "license": "MIT",
-  "dependencies": { "yaml": "^2.6.0" }
+  "license": "MIT"
 }

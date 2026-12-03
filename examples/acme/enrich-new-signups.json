@@ -1,0 +1,256 @@
+{
+  "id": "wf_enrich",
+  "name": "Enrich new signups",
+  "active": true,
+  "settings": {},
+  "nodes": [
+    {
+      "id": "new-signup",
+      "name": "New signup",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "path": "new-signup",
+        "httpMethod": "POST"
+      }
+    },
+    {
+      "id": "find-email",
+      "name": "Find email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hunter.io/v2/email-finder?domain={{ $json.domain }}&api_key=acme_fake_key_0123456789abcdef"
+      },
+      "continueOnFail": true
+    },
+    {
+      "id": "find-email-again",
+      "name": "Find email again",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.prospeo.io/email-finder",
+        "authentication": "genericCredentialType"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "7",
+          "name": "Prospeo"
+        }
+      }
+    },
+    {
+      "id": "skip-opted-out",
+      "name": "Skip opted out",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.unsubscribed }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false"
+              }
+            }
+          ]
+        }
+      },
+      "disabled": true
+    },
+    {
+      "id": "fits-icp",
+      "name": "Fits ICP",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.employees }}",
+              "rightValue": 10,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "write-opener",
+      "name": "Write opener",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "prompt": "Write one opening line for this person."
+      }
+    },
+    {
+      "id": "add-to-sequence",
+      "name": "Add to sequence",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.instantly.ai/api/v2/leads",
+        "authentication": "genericCredentialType"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "9",
+          "name": "Instantly"
+        }
+      }
+    },
+    {
+      "id": "look-up-company",
+      "name": "Look up company",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://company.clearbit.com/v2/companies/find?domain={{ $json.domain }}",
+        "authentication": "genericCredentialType"
+      }
+    },
+    {
+      "id": "tidy-fields",
+      "name": "Tidy fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "assignments": {}
+      }
+    }
+  ],
+  "connections": {
+    "New signup": {
+      "main": [
+        [
+          {
+            "node": "Find email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find email": {
+      "main": [
+        [
+          {
+            "node": "Find email again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find email again": {
+      "main": [
+        [
+          {
+            "node": "Skip opted out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip opted out": {
+      "main": [
+        [
+          {
+            "node": "Fits ICP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fits ICP": {
+      "main": [
+        [
+          {
+            "node": "Write opener",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Look up company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write opener": {
+      "main": [
+        [
+          {
+            "node": "Add to sequence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look up company": {
+      "main": [
+        [
+          {
+            "node": "Tidy fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

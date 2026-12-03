@@ -1,0 +1,103 @@
+{
+  "id": "wf_digest",
+  "name": "Weekly pipeline digest",
+  "active": true,
+  "settings": {
+    "errorWorkflow": "wf_alerts"
+  },
+  "nodes": [
+    {
+      "id": "every-monday",
+      "name": "Every Monday",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "open-deals",
+      "name": "Open deals",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "resource": "deal",
+        "operation": "getAll"
+      }
+    },
+    {
+      "id": "any-open",
+      "name": "Any open",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "post-digest",
+      "name": "Post digest",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post"
+      }
+    }
+  ],
+  "connections": {
+    "Every Monday": {
+      "main": [
+        [
+          {
+            "node": "Open deals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open deals": {
+      "main": [
+        [
+          {
+            "node": "Any open",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any open": {
+      "main": [
+        [
+          {
+            "node": "Post digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "id": "wf_replies",
+  "name": "Sync replies to CRM",
+  "active": true,
+  "settings": {},
+  "nodes": [
+    {
+      "id": "every-hour",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "new-replies",
+      "name": "New replies",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.instantly.ai/api/v2/emails",
+        "authentication": "genericCredentialType"
+      }
+    },
+    {
+      "id": "skip-unsubscribed",
+      "name": "Skip unsubscribed",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "update-contact",
+      "name": "Update contact",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "resource": "contact",
+        "operation": "upsert"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "tell-ops",
+      "name": "Tell ops",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post"
+      }
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "New replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New replies": {
+      "main": [
+        [
+          {
+            "node": "Skip unsubscribed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip unsubscribed": {
+      "main": [
+        [
+          {
+            "node": "Update contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update contact": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Tell ops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

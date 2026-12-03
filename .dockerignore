@@ -1,8 +1,6 @@
 node_modules
 .git
+.gluely
+.gluely-data
 test
-site/index.html
-site/data.js
-docs
-**/.env
-**/runs
+examples
